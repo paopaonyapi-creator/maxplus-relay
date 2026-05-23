@@ -28,6 +28,9 @@
   .ep-field input::placeholder { color: var(--muted); }
   .ep-field-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
   @media (max-width: 480px) { .ep-field-row { grid-template-columns: 1fr; } }
+  .mr-fb { background: var(--input); border: 1px solid var(--border); border-radius: var(--r); padding: 4px 8px; font: 11px var(--mono); color: var(--text-dim); width: 120px; flex-shrink: 0; transition: .15s; }
+  .mr-fb:focus { outline: none; border-color: var(--accent); color: var(--text); }
+  .mr-fb::placeholder { color: var(--muted); font-size: 10px; }
   .model-add-row { display: flex; gap: 6px; margin-top: 10px; }
   .model-add-row input { flex: 1; }
   .alias-add-row { display: flex; gap: 6px; margin-top: 10px; align-items: center; }
@@ -93,12 +96,11 @@
       <span class="logo">&#9670;</span> MaxPlus Relay
     </a>
     <div class="nav-links">
-      <a href="./">หน้าแรก</a>
       <a href="./#features">คุณสมบัติ</a>
       <a href="./#install">ติดตั้ง</a>
+      <a href="./#settings">ตั้งค่าแอป</a>
       <a href="./#troubleshoot">แก้ปัญหา</a>
-      <a href="./#errors">ข้อผิดพลาด</a>
-      <a href="./config.html" style="color:var(--text)">ตั้งค่า</a>
+      <a href="./config.html" style="color:var(--text)">Config Builder</a>
       <button id="theme-toggle" class="theme-toggle" aria-label="Toggle theme">
         <iconify-icon icon="tabler:sun" class="t-sun"></iconify-icon>
         <iconify-icon icon="tabler:moon" class="t-moon"></iconify-icon>
@@ -160,7 +162,7 @@
       <small>เลือก endpoint ที่รองรับแต่ละ model</small>
     </div>
     <div class="cfg-body">
-      <p class="cfg-section-desc">กดชื่อ endpoint เพื่อเปิด/ปิด (สีฟ้า = เปิด)</p>
+      <p class="cfg-section-desc">กดชื่อ endpoint เพื่อเปิด/ปิด (สีฟ้า = เปิด) · ใส่ <code>fallback</code> ถ้าต้องการให้ fallback ไป model อื่นเมื่อทุก endpoint พัง</p>
       <div id="models-list"></div>
       <div class="model-add-row">
         <input type="text" id="new-model-name" placeholder="เพิ่ม model เช่น claude-opus-4-7" class="cfg-input">
@@ -306,14 +308,14 @@ var DEFAULT_EPS = [
   { n: 'mirror', u: 'https://api.maxplus-ai.cc/mirrorpools', w: 70, f: 'anthropic', prefix: '', key: '' }
 ];
 var DEFAULT_MODS = [
-  { n: 'claude-opus-4-7',   e: ['native','aws','mirror'] },
-  { n: 'claude-opus-4-6',   e: ['native','aws','mirror'] },
-  { n: 'claude-sonnet-4-6', e: ['native','aws','mirror'] },
-  { n: 'claude-sonnet-4-5', e: ['native','aws','mirror'] },
-  { n: 'claude-haiku-4-5',  e: ['native','aws','mirror'] },
-  { n: 'gpt-5.5',      e: ['native'] },
-  { n: 'gpt-5.4',      e: ['native'] },
-  { n: 'gpt-5.4-mini', e: ['native'] }
+  { n: 'claude-opus-4-7',   e: ['native','aws','mirror'], fb: '' },
+  { n: 'claude-opus-4-6',   e: ['native','aws','mirror'], fb: '' },
+  { n: 'claude-sonnet-4-6', e: ['native','aws','mirror'], fb: '' },
+  { n: 'claude-sonnet-4-5', e: ['native','aws','mirror'], fb: '' },
+  { n: 'claude-haiku-4-5',  e: ['native','aws','mirror'], fb: '' },
+  { n: 'gpt-5.5',      e: ['native'], fb: 'gpt-5.4' },
+  { n: 'gpt-5.4',      e: ['native'], fb: 'gpt-5.4-mini' },
+  { n: 'gpt-5.4-mini', e: ['native'], fb: '' }
 ];
 var DEFAULT_ALS = [
   { n: 'opus',   t: 'claude-opus-4-7' },
@@ -374,6 +376,7 @@ function renderModels(){
       html += '<span class="chip' + (isOn ? ' on' : '') + '" data-mi="' + i + '" data-ep="' + esc(epNames[j]) + '">' + esc(epNames[j]) + '</span>';
     }
     html += '</div>';
+    html += '<input class="mr-fb" value="' + esc(m.fb||'') + '" data-mi="' + i + '" data-mf="fb" placeholder="fallback → model" title="ถ้าทุก endpoint พัง fallback ไป model นี้">';
     html += '<button class="mr-del" data-delmod="' + i + '" title="ลบ model นี้"><iconify-icon icon="tabler:x"></iconify-icon></button>';
     html += '</div>';
   }
@@ -418,6 +421,12 @@ document.addEventListener('change', function(ev){
       }
       renderEndpoints();
     }
+    hidePreview();
+  }
+  // Model fallback change
+  if (t.dataset && t.dataset.mi !== undefined && t.dataset.mf === 'fb'){
+    var mi = parseInt(t.dataset.mi, 10);
+    if (mods[mi]) mods[mi].fb = t.value;
     hidePreview();
   }
   // Alias field change
@@ -468,7 +477,7 @@ $('btn-add-model').onclick = function(){
     if (mods[i].n === name) { input.focus(); return; }
   }
   var defaultEps = eps.length ? [eps[0].n] : [];
-  mods.push({ n: name, e: defaultEps });
+  mods.push({ n: name, e: defaultEps, fb: '' });
   input.value = '';
   renderModels();
   hidePreview();
@@ -521,11 +530,35 @@ function generateYAML(){
     if (e.key) lines.push('    api_key: "' + e.key + '"');
     if (e.f !== 'anthropic') lines.push('    format: "' + e.f + '"');
   }
-  lines.push('');
-  lines.push('models:');
+  // Check if any model has fallback_to
+  var hasFallback = false;
   for (var i = 0; i < mods.length; i++){
-    var m = mods[i];
-    lines.push('  ' + m.n + ': [' + m.e.join(', ') + ']');
+    if (mods[i].fb) { hasFallback = true; break; }
+  }
+
+  if (hasFallback) {
+    lines.push('');
+    lines.push('model_groups:');
+    for (var i = 0; i < mods.length; i++){
+      var m = mods[i];
+      lines.push('  ' + m.n + ':');
+      lines.push('    models:');
+      for (var j = 0; j < m.e.length; j++){
+        var epObj = null;
+        for (var k = 0; k < eps.length; k++){ if (eps[k].n === m.e[j]) { epObj = eps[k]; break; } }
+        var modelName = (epObj && epObj.prefix) ? epObj.prefix + m.n : m.n;
+        lines.push('      - name: "' + modelName + '"');
+        lines.push('        endpoints: [' + m.e[j] + ']');
+      }
+      if (m.fb) lines.push('    fallback_to: "' + m.fb + '"');
+    }
+  } else {
+    lines.push('');
+    lines.push('models:');
+    for (var i = 0; i < mods.length; i++){
+      var m = mods[i];
+      lines.push('  ' + m.n + ': [' + m.e.join(', ') + ']');
+    }
   }
   if (als.length){
     lines.push('');

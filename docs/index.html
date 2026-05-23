@@ -18,12 +18,11 @@
       <span class="logo">&#9670;</span> MaxPlus Relay
     </a>
     <div class="nav-links">
-      <a href="./">หน้าแรก</a>
       <a href="#features">คุณสมบัติ</a>
       <a href="#install">ติดตั้ง</a>
+      <a href="#settings">ตั้งค่าแอป</a>
       <a href="#troubleshoot">แก้ปัญหา</a>
-      <a href="#errors">ข้อผิดพลาด</a>
-      <a href="./config.html">ตั้งค่า</a>
+      <a href="./config.html">Config Builder</a>
       <button id="theme-toggle" class="theme-toggle" aria-label="Toggle theme">
         <iconify-icon icon="tabler:sun" class="t-sun"></iconify-icon>
         <iconify-icon icon="tabler:moon" class="t-moon"></iconify-icon>
@@ -190,6 +189,158 @@ cp config.example.yaml config.yaml
   </div>
 </section>
 
+<!-- App Settings -->
+<section class="section alt-bg" id="settings">
+  <div class="wrap">
+    <h2 class="reveal">ตั้งค่าแอป</h2>
+    <p class="sub reveal d1">ชี้ <code>ANTHROPIC_BASE_URL</code> มาที่ relay — ใส่ใน <code>settings.json</code> ของแต่ละแอป</p>
+
+    <div class="cfg-card reveal d2">
+      <div class="cfg-head"><iconify-icon icon="tabler:brand-vscode"></iconify-icon> Claude Code / opencode / Hermes Agent / OpenClaw</div>
+      <div class="cfg-body">
+        <pre><code>{
+  "env": {
+    "ANTHROPIC_BASE_URL": "http://127.0.0.1:8080",
+    "ANTHROPIC_API_KEY": "your-api-key"
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="cfg-card reveal d3">
+      <div class="cfg-head"><iconify-icon icon="tabler:terminal-2"></iconify-icon> Codex CLI</div>
+      <div class="cfg-body">
+        <p style="font-size:13px;color:var(--text-dim);margin-bottom:8px">แก้ <code>~/.codex/config.toml</code>:</p>
+        <pre><code>[provider]
+name = "maxplus"
+base_url = "http://127.0.0.1:8080"
+model = "claude-opus-4-7"</code></pre>
+      </div>
+    </div>
+
+    <div class="cfg-card reveal d4">
+      <div class="cfg-head"><iconify-icon icon="tabler:cpu"></iconify-icon> เปลี่ยน model</div>
+      <div class="cfg-body">
+        <p style="font-size:13px;color:var(--text-dim);margin-bottom:8px">ตั้ง model ใน settings.json ตามปกติ — Relay รองรับ alias ด้วย:</p>
+        <pre><code># ใช้ชื่อเต็ม
+model: "claude-opus-4-7"
+
+# หรือใช้ alias (ถ้าตั้งไว้ใน config.yaml)
+model: "opus"      → claude-opus-4-7
+model: "sonnet"    → claude-sonnet-4-6
+model: "haiku"     → claude-haiku-4-5</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Config Reference -->
+<section class="section" id="config-ref">
+  <div class="wrap">
+    <h2 class="reveal">Config อ้างอิง</h2>
+    <p class="sub reveal d1">ทุก field ใน <code>config.yaml</code> — หรือใช้ <a href="./config.html">Config Builder</a> สร้างแบบ visual</p>
+
+    <div class="cfg-card reveal d2">
+      <div class="cfg-head"><iconify-icon icon="tabler:cloud"></iconify-icon> endpoints</div>
+      <div class="cfg-body">
+        <p style="font-size:13px;color:var(--text-dim);margin-bottom:10px">กำหนด backend ที่จะส่ง request ไป — weight สูง = ลองก่อน</p>
+        <pre><code>endpoints:
+  native:
+    base_url: "https://api.maxplus-ai.cc"  # URL ของ endpoint
+    weight: 100                             # priority (สูง = ลองก่อน)
+
+  aws:
+    base_url: "https://api.maxplus-ai.cc/claude-aws"
+    weight: 90
+    model_prefix: "aws/"   # เติม prefix หน้าชื่อ model อัตโนมัติ
+
+  deepseek:                # เพิ่ม provider อื่นได้
+    base_url: "https://api.deepseek.com"
+    api_key: "${DEEPSEEK_API_KEY}"   # key เฉพาะ endpoint
+    format: "openai"                  # anthropic หรือ openai
+    weight: 60</code></pre>
+      </div>
+    </div>
+
+    <div class="cfg-card reveal d3">
+      <div class="cfg-head"><iconify-icon icon="tabler:cpu"></iconify-icon> models + aliases + fallback</div>
+      <div class="cfg-body">
+        <pre><code># จับคู่ model กับ endpoint ที่รองรับ
+models:
+  claude-opus-4-7:    [native, aws, mirror]
+  claude-sonnet-4-6:  [native, aws, mirror]
+  gpt-5.5:            [native]
+
+# ชื่อย่อ — พิมพ์ "opus" แทน "claude-opus-4-7"
+aliases:
+  opus: claude-opus-4-7
+  sonnet: claude-sonnet-4-6</code></pre>
+        <div style="margin-top:12px;padding:12px 14px;background:var(--accent-bg);border:1px solid rgba(93,173,245,.15);border-radius:var(--r);font-size:13px;color:var(--text-dim);line-height:1.7">
+          <b style="color:var(--accent)">Fallback Model</b> — ถ้าตั้ง <code>fallback_to</code> ใน <code>model_groups</code> format เมื่อทุก endpoint ของ model นั้นพัง จะ fallback ไป model อื่นอัตโนมัติ (เช่น opus → sonnet) โดย <b>ยังคง model เดิม</b> ที่ client ตั้งไว้ แค่เปลี่ยน backend
+        </div>
+      </div>
+    </div>
+
+    <div class="cfg-card reveal d4">
+      <div class="cfg-head"><iconify-icon icon="tabler:shield-bolt"></iconify-icon> failover + circuit breaker + health check</div>
+      <div class="cfg-body">
+        <pre><code>failover:
+  max_retries: 3      # ลอง endpoint ถัดไปกี่ครั้ง
+  retry_delay: 100ms   # รอนานเท่าไหร่ก่อนลองถัดไป
+
+circuit_breaker:
+  failure_threshold: 3  # พังกี่ครั้งถึงเปิด circuit breaker
+  timeout: 30s          # หยุดส่งนานเท่าไหร่ก่อนลองใหม่
+  # state: closed → open (พังซ้ำ) → half-open (ทดสอบ) → closed
+
+health_check:
+  enabled: true    # ตรวจสุขภาพ endpoint อัตโนมัติ
+  interval: 30s    # ตรวจทุกกี่วินาที</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Dashboard + Hot Reload -->
+<section class="section alt-bg" id="dashboard">
+  <div class="wrap">
+    <div class="grid-2">
+      <div class="card reveal d1">
+        <span class="card-icon"><iconify-icon icon="tabler:dashboard"></iconify-icon></span>
+        <h3>Web Dashboard</h3>
+        <p>เปิด <code>http://127.0.0.1:8080/ui</code> ดู:</p>
+        <ul style="margin:8px 0 0;padding-left:18px;color:var(--text-dim);font-size:13px;line-height:1.7">
+          <li>Live logs — request/response แบบ streaming</li>
+          <li>Endpoint health — status, latency, circuit state</li>
+          <li>Metrics — total requests, success rate, avg latency</li>
+        </ul>
+      </div>
+      <div class="card reveal d2">
+        <span class="card-icon"><iconify-icon icon="tabler:flame"></iconify-icon></span>
+        <h3>Hot Reload</h3>
+        <p>แก้ <code>config.yaml</code> แล้ว relay reload อัตโนมัติ:</p>
+        <ul style="margin:8px 0 0;padding-left:18px;color:var(--text-dim);font-size:13px;line-height:1.7">
+          <li>ตรวจไฟล์ทุก 5 วินาที</li>
+          <li>Atomic swap — request ที่ค้างไม่กระทบ</li>
+          <li>ไม่ต้อง restart ไม่มี downtime</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Download -->
+<section class="section" id="download">
+  <div class="wrap" style="text-align:center">
+    <h2 class="reveal">ดาวน์โหลด</h2>
+    <p class="sub reveal d1" style="margin:4px auto 16px">Binary พร้อมใช้ ไม่ต้อง build — Linux, macOS, Windows</p>
+    <div class="reveal d2" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <a class="btn btn-primary btn-sm" href="https://github.com/botnick/maxplus-relay/releases"><iconify-icon icon="tabler:download" class="ic"></iconify-icon> ดาวน์โหลด Releases</a>
+      <a class="btn btn-ghost btn-sm" href="https://github.com/botnick/maxplus-relay"><iconify-icon icon="tabler:brand-github" class="ic"></iconify-icon> Source Code</a>
+    </div>
+  </div>
+</section>
+
 <!-- Troubleshoot: MaxPlus install scripts -->
 <section class="section alt-bg" id="troubleshoot">
   <div class="wrap">
@@ -281,6 +432,36 @@ rm -f ~/.claude/.credentials.json ~/.claude/auth.json</code></pre>
       <div class="err-row"><span class="err-code">429</span><span class="err-desc">Rate limit ทั่วไป</span></div>
       <div class="err-row"><span class="err-code">503</span><span class="err-desc">Server down / maintenance</span></div>
       <div class="err-row"><span class="err-code">504</span><span class="err-desc">Timeout — ไม่ตอบสนอง</span></div>
+    </div>
+
+    <div class="cfg-card reveal d5" style="margin-top:16px">
+      <div class="cfg-head"><iconify-icon icon="tabler:brain"></iconify-icon> 429 วิเคราะห์อัตโนมัติ</div>
+      <div class="cfg-body" style="font-size:13px;color:var(--text-dim);line-height:1.7">
+        Relay อ่าน response body ของ 429 แล้ว classify ว่าเป็นแบบไหน:
+        <div style="margin:10px 0;display:grid;gap:6px">
+          <div class="err-row"><span class="err-code" style="min-width:auto;color:var(--bad)">Spend Cap</span><span class="err-desc">body มีคำว่า <code>"spend"</code>, <code>"limit_usd"</code>, <code>"cap"</code> → <b>หยุดทันที</b></span></div>
+          <div class="err-row"><span class="err-code" style="min-width:auto;color:var(--warn)">Concurrent</span><span class="err-desc">body มีคำว่า <code>"concurrent"</code>, <code>"stream"</code> → <b>รอ 1s ลอง endpoint เดิม</b></span></div>
+          <div class="err-row"><span class="err-code" style="min-width:auto;color:var(--ok)">Rate Limit</span><span class="err-desc">อื่นๆ → <b>ลอง endpoint ถัดไป</b></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cfg-card reveal d6" style="margin-top:10px">
+      <div class="cfg-head"><iconify-icon icon="tabler:arrow-right"></iconify-icon> Failover Flow</div>
+      <div class="cfg-body">
+        <pre><code>Request เข้ามา
+  → resolve alias (opus → claude-opus-4-7)
+  → หา model group → เรียง endpoints ตาม weight
+  → loop:
+      ถ้า circuit breaker OPEN → ข้าม
+      ส่ง request ไป endpoint
+      ✓ สำเร็จ → stream response กลับ
+      ✗ 401/402 → หยุดทันที (key/credit)
+      ✗ 429 → classify แล้วตัดสินใจ
+      ✗ 503/504 → ลอง endpoint ถัดไป
+  → หมดทุก endpoint → fallback model (ถ้าตั้งไว้)
+  → หมดจริง → return 502</code></pre>
+      </div>
     </div>
   </div>
 </section>
