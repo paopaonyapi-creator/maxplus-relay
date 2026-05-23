@@ -1,0 +1,14 @@
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+.env
+.env.*
+config.yaml
+config.test.yaml
+.mcp.json
+.claude/
+fakesrv.exe

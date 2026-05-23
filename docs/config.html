@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Config Builder — MaxPlus Relay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/iconify-icon@2/dist/iconify-icon.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="nav-brand" href="./"><span class="logo">◆</span> MaxPlus Relay</a>
+    <div class="nav-links">
+      <a href="./">Home</a>
+      <a href="./config.html" style="color:var(--text)">Config</a>
+      <button id="theme-toggle" class="theme-toggle" aria-label="Toggle theme">
+        <iconify-icon icon="tabler:sun" class="t-sun"></iconify-icon>
+        <iconify-icon icon="tabler:moon" class="t-moon"></iconify-icon>
+      </button>
+      <a class="nav-cta" href="https://github.com/botnick/maxplus-relay">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap" style="padding-top:36px;padding-bottom:60px">
+  <h1 style="font-size:26px;margin-bottom:4px;letter-spacing:-.01em">Config Builder</h1>
+  <p class="sub" style="margin-bottom:28px">สร้าง config.yaml แบบ visual แล้วกด Download</p>
+
+  <!-- Server -->
+  <div class="cfg-card">
+    <div class="cfg-head"><iconify-icon icon="tabler:server"></iconify-icon> Server</div>
+    <div class="cfg-body">
+      <label class="cfg-label">Listen Address</label>
+      <input type="text" id="cfg-listen" value="127.0.0.1:8080" class="cfg-input">
+    </div>
+  </div>
+
+  <!-- Endpoints -->
+  <div class="cfg-card">
+    <div class="cfg-head"><iconify-icon icon="tabler:cloud"></iconify-icon> Endpoints <small>weight สูง = ลองก่อน</small></div>
+    <div class="cfg-body">
+      <div class="ep-labels"><span>Name</span><span>Base URL</span><span>W</span><span>Format</span><span></span></div>
+      <div id="endpoints-list"></div>
+      <button class="add-row" id="btn-add-ep">+ เพิ่ม Endpoint</button>
+    </div>
+  </div>
+
+  <!-- Models -->
+  <div class="cfg-card">
+    <div class="cfg-head"><iconify-icon icon="tabler:cpu"></iconify-icon> Models <small>ติ๊ก endpoint ที่รองรับ</small></div>
+    <div class="cfg-body">
+      <div id="models-list"></div>
+      <div style="display:flex;gap:6px;margin-top:8px">
+        <input type="text" id="new-model-name" placeholder="เพิ่ม model เช่น claude-opus-4-7" class="cfg-input" style="flex:1">
+        <button class="add-row" style="width:auto;padding:6px 14px" id="btn-add-model">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Aliases -->
+  <div class="cfg-card">
+    <div class="cfg-head"><iconify-icon icon="tabler:tag"></iconify-icon> Aliases <small>ชื่อย่อ</small></div>
+    <div class="cfg-body">
+      <div id="aliases-list"></div>
+      <div style="display:flex;gap:6px;margin-top:8px">
+        <input type="text" id="new-alias-name" placeholder="ชื่อย่อ" class="cfg-input" style="flex:1">
+        <input type="text" id="new-alias-target" placeholder="ชี้ไป model" class="cfg-input" style="flex:1">
+        <button class="add-row" style="width:auto;padding:6px 14px" id="btn-add-alias">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Failover -->
+  <div class="cfg-card">
+    <div class="cfg-head"><iconify-icon icon="tabler:shield-bolt"></iconify-icon> Failover</div>
+    <div class="cfg-body">
+      <div class="cfg-grid4">
+        <div><label class="cfg-label">Max Retries</label><input type="number" id="cfg-retries" value="3" min="1" max="10" class="cfg-input"></div>
+        <div><label class="cfg-label">Retry Delay</label><input type="text" id="cfg-delay" value="100ms" class="cfg-input"></div>
+        <div><label class="cfg-label">CB Threshold</label><input type="number" id="cfg-cb-fail" value="3" min="1" class="cfg-input"></div>
+        <div><label class="cfg-label">CB Timeout</label><input type="text" id="cfg-cb-timeout" value="30s" class="cfg-input"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Preview -->
+  <div id="yaml-preview"></div>
+
+  <!-- Actions -->
+  <div class="cfg-actions">
+    <button class="btn btn-ghost btn-sm" id="btn-reset"><iconify-icon icon="tabler:rotate-clockwise" class="ic"></iconify-icon> Reset</button>
+    <button class="btn btn-ghost btn-sm" id="btn-preview"><iconify-icon icon="tabler:eye" class="ic"></iconify-icon> Preview</button>
+    <button class="btn btn-primary btn-sm" id="btn-download"><iconify-icon icon="tabler:download" class="ic"></iconify-icon> Download config.yaml</button>
+  </div>
+</div>
+
+<footer class="footer">
+  <p>MaxPlus Relay · MIT · <a href="./">Home</a> · <a href="https://github.com/botnick/maxplus-relay">GitHub</a></p>
+</footer>
+
+<script>
+// Theme
+const t=document.getElementById('theme-toggle'),h=document.documentElement;
+const s=localStorage.getItem('theme');if(s)h.className=s;
+if(t)t.onclick=()=>{h.classList.toggle('dark');h.classList.toggle('light');
+localStorage.setItem('theme',h.classList.contains('light')?'light':'dark');};
+
+// State
+let eps=[
+  {n:'native',u:'https://api.maxplus-ai.cc',w:100,f:'anthropic'},
+  {n:'aws',u:'https://api.maxplus-ai.cc/claude-aws',w:90,f:'anthropic'},
+  {n:'mirror',u:'https://api.maxplus-ai.cc/mirrorpools',w:70,f:'anthropic'}
+];
+let mods=[
+  {n:'claude-opus-4-7',e:['native','aws','mirror']},
+  {n:'claude-opus-4-6',e:['native','aws','mirror']},
+  {n:'claude-sonnet-4-6',e:['native','aws','mirror']},
+  {n:'claude-sonnet-4-5',e:['native','aws','mirror']},
+  {n:'claude-haiku-4-5',e:['native','aws','mirror']},
+  {n:'gpt-5.5',e:['native']},{n:'gpt-5.4',e:['native']},{n:'gpt-5.4-mini',e:['native']}
+];
+let als=[{n:'opus',t:'claude-opus-4-7'},{n:'sonnet',t:'claude-sonnet-4-6'},{n:'haiku',t:'claude-haiku-4-5'}];
+
+function rEps(){
+  const c=document.getElementById('endpoints-list');if(!c)return;
+  c.innerHTML=eps.map((e,i)=>`<div class="ep">
+    <input class="ep-name" value="${e.n}" onchange="eps[${i}].n=this.value;rMods();rEps()">
+    <input class="ep-url" value="${e.u}" onchange="eps[${i}].u=this.value">
+    <input class="ep-w" value="${e.w}" type="number" onchange="eps[${i}].w=+this.value">
+    <select class="ep-fmt" onchange="eps[${i}].f=this.value">
+      <option value="anthropic" ${e.f==='anthropic'?'selected':''}>Anthropic</option>
+      <option value="openai" ${e.f==='openai'?'selected':''}>OpenAI</option>
+    </select>
+    <button class="ep-del" onclick="eps.splice(${i},1);rEps();rMods()"><iconify-icon icon="tabler:x"></iconify-icon></button>
+  </div>`).join('');
+}
+
+function rMods(){
+  const c=document.getElementById('models-list');if(!c)return;
+  const en=eps.map(e=>e.n);
+  c.innerHTML=mods.map((m,i)=>`<div class="mr">
+    <span class="mr-name">${m.n}</span>
+    <div class="mr-chips">${en.map(e=>`<span class="chip ${m.e.includes(e)?'on':''}" onclick="toggleEp(${i},'${e}')">${e}</span>`).join('')}</div>
+    <button class="mr-del" onclick="mods.splice(${i},1);rMods()"><iconify-icon icon="tabler:x"></iconify-icon></button>
+  </div>`).join('');
+}
+
+function rAls(){
+  const c=document.getElementById('aliases-list');if(!c)return;
+  c.innerHTML=als.map((a,i)=>`<div class="ar">
+    <input value="${a.n}" onchange="als[${i}].n=this.value" style="max-width:90px">
+    <span class="ar-arrow">&rarr;</span>
+    <input value="${a.t}" onchange="als[${i}].t=this.value">
+    <button class="ar-del" onclick="als.splice(${i},1);rAls()"><iconify-icon icon="tabler:x"></iconify-icon></button>
+  </div>`).join('');
+}
+
+function toggleEp(i,e){const m=mods[i];const x=m.e.indexOf(e);if(x>=0)m.e.splice(x,1);else m.e.push(e);rMods()}
+
+function yaml(){
+  const v=id=>(document.getElementById(id)||{}).value||'';
+  let y=`# MaxPlus Relay config.yaml\nserver:\n  listen: "${v('cfg-listen')}"\n\nendpoints:\n`;
+  eps.forEach(e=>{y+=`  ${e.n}:\n    base_url: "${e.u}"\n    weight: ${e.w}\n`;if(e.f!=='anthropic')y+=`    format: "${e.f}"\n`});
+  y+='\nmodels:\n';mods.forEach(m=>{y+=`  ${m.n}: [${m.e.join(', ')}]\n`});
+  if(als.length){y+='\naliases:\n';als.forEach(a=>{y+=`  ${a.n}: ${a.t}\n`})}
+  y+=`\nfailover:\n  max_retries: ${v('cfg-retries')}\n  retry_delay: ${v('cfg-delay')}\n`;
+  y+=`\ncircuit_breaker:\n  failure_threshold: ${v('cfg-cb-fail')}\n  timeout: ${v('cfg-cb-timeout')}\n`;
+  y+='\nhealth_check:\n  enabled: true\n  interval: 30s\n';return y;
+}
+
+document.getElementById('btn-add-ep').onclick=()=>{eps.push({n:'new',u:'https://',w:50,f:'anthropic'});rEps()};
+document.getElementById('btn-add-model').onclick=()=>{const n=document.getElementById('new-model-name');if(n.value){mods.push({n:n.value,e:[eps[0]?.n||'']});n.value='';rMods()}};
+document.getElementById('btn-add-alias').onclick=()=>{const n=document.getElementById('new-alias-name'),t=document.getElementById('new-alias-target');if(n.value&&t.value){als.push({n:n.value,t:t.value});n.value='';t.value='';rAls()}};
+document.getElementById('btn-preview').onclick=()=>{const p=document.getElementById('yaml-preview');const v=p.style.display==='block';p.style.display=v?'none':'block';if(!v)p.innerHTML='<pre>'+yaml().replace(/</g,'&lt;')+'</pre>'};
+document.getElementById('btn-download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([yaml()],{type:'text/yaml'}));a.download='config.yaml';a.click()};
+document.getElementById('btn-reset').onclick=()=>{
+  eps=[{n:'native',u:'https://api.maxplus-ai.cc',w:100,f:'anthropic'},{n:'aws',u:'https://api.maxplus-ai.cc/claude-aws',w:90,f:'anthropic'},{n:'mirror',u:'https://api.maxplus-ai.cc/mirrorpools',w:70,f:'anthropic'}];
+  mods=[{n:'claude-opus-4-7',e:['native','aws','mirror']},{n:'claude-opus-4-6',e:['native','aws','mirror']},{n:'claude-sonnet-4-6',e:['native','aws','mirror']},{n:'claude-sonnet-4-5',e:['native','aws','mirror']},{n:'claude-haiku-4-5',e:['native','aws','mirror']},{n:'gpt-5.5',e:['native']},{n:'gpt-5.4',e:['native']},{n:'gpt-5.4-mini',e:['native']}];
+  als=[{n:'opus',t:'claude-opus-4-7'},{n:'sonnet',t:'claude-sonnet-4-6'},{n:'haiku',t:'claude-haiku-4-5'}];
+  document.getElementById('cfg-listen').value='127.0.0.1:8080';document.getElementById('cfg-retries').value='3';
+  document.getElementById('cfg-delay').value='100ms';document.getElementById('cfg-cb-fail').value='3';document.getElementById('cfg-cb-timeout').value='30s';
+  rEps();rMods();rAls();
+};
+
+rEps();rMods();rAls();
+</script>
+</body>
+</html>

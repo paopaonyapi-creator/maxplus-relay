@@ -1,0 +1,88 @@
+# ──────────────────────────────────────────────
+# MaxPlus Relay — config.yaml
+# แก้ไฟล์นี้ได้เลย relay จะ reload อัตโนมัติ
+# Edit this file anytime — relay auto-reloads
+# ──────────────────────────────────────────────
+
+# ─── Server ──────────────────────────────────
+# พอร์ตที่ relay จะเปิดรับ request
+# Port where relay listens for requests
+server:
+  listen: "127.0.0.1:8080"
+
+# ─── Endpoints ───────────────────────────────
+# กำหนด backend ที่จะส่ง request ไป
+# weight สูง = ลองก่อน (priority)
+# Define backends to forward requests to
+# Higher weight = tried first (priority)
+endpoints:
+  native:
+    base_url: "https://api.maxplus-ai.cc"
+    weight: 100
+
+  aws:
+    base_url: "https://api.maxplus-ai.cc/claude-aws"
+    weight: 90
+    model_prefix: "aws/"
+
+  mirror:
+    base_url: "https://api.maxplus-ai.cc/mirrorpools"
+    weight: 70
+
+  # ─── เพิ่ม provider อื่น (External providers) ───
+  # uncomment แล้วใส่ key ของตัวเอง
+  #
+  # deepseek:
+  #   base_url: "https://api.deepseek.com"
+  #   api_key: "${DEEPSEEK_API_KEY}"
+  #   format: "openai"
+  #   weight: 60
+  #
+  # openrouter:
+  #   base_url: "https://openrouter.ai/api"
+  #   api_key: "${OPENROUTER_API_KEY}"
+  #   format: "openai"
+  #   weight: 50
+
+# ─── Models ──────────────────────────────────
+# จับคู่ model กับ endpoint ที่รองรับ
+# ถ้า endpoint แรกพัง → ลองอันถัดไปอัตโนมัติ
+# Map models to their available endpoints
+# If first endpoint fails → auto-try the next
+models:
+  claude-opus-4-7:    [native, aws, mirror]
+  claude-opus-4-6:    [native, aws, mirror]
+  claude-sonnet-4-6:  [native, aws, mirror]
+  claude-sonnet-4-5:  [native, aws, mirror]
+  claude-haiku-4-5:   [native, aws, mirror]
+  gpt-5.5:            [native]
+  gpt-5.4:            [native]
+  gpt-5.4-mini:       [native]
+
+# ─── Aliases (ชื่อย่อ / Shortcuts) ───────────
+# พิมพ์ "opus" แทน "claude-opus-4-7" ได้เลย
+aliases:
+  opus: claude-opus-4-7
+  sonnet: claude-sonnet-4-6
+  haiku: claude-haiku-4-5
+
+# ─── Failover ────────────────────────────────
+# จำนวนครั้งที่จะลอง endpoint อื่นก่อนยอมแพ้
+# How many endpoints to try before giving up
+failover:
+  max_retries: 3
+  retry_delay: 100ms
+
+# ─── Circuit Breaker ─────────────────────────
+# ถ้า endpoint พัง 3 ครั้งติด → หยุดส่งไป 30 วินาที
+# If endpoint fails 3 times → stop for 30 seconds
+circuit_breaker:
+  failure_threshold: 3
+  timeout: 30s
+
+# ─── Health Check ────────────────────────────
+# ตรวจสุขภาพ endpoint ทุก 30 วินาที
+# Check endpoint health every 30 seconds
+health_check:
+  enabled: true
+  interval: 30s
