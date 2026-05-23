@@ -4,189 +4,640 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Config Builder — MaxPlus Relay</title>
+<meta name="description" content="สร้าง config.yaml สำหรับ MaxPlus Relay แบบ visual">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/iconify-icon@2/dist/iconify-icon.min.js"></script>
 <link rel="stylesheet" href="style.css">
+<style>
+  .cfg-section-desc { color: var(--text-dim); font-size: 13px; line-height: 1.6; margin-bottom: 14px; }
+  .cfg-help { color: var(--muted); font-size: 11.5px; margin-top: 3px; }
+  .ep-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r2); margin-bottom: 10px; overflow: hidden; }
+  .ep-card-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--input); border-bottom: 1px solid var(--border); }
+  .ep-card-num { color: var(--muted); font-size: 11px; font-weight: 700; width: 20px; text-align: center; flex-shrink: 0; }
+  .ep-card-name { flex: 1; background: transparent; border: none; font: 600 14px var(--font); color: var(--text); padding: 4px 0; outline: none; }
+  .ep-card-name:focus { color: var(--accent); }
+  .ep-card-del { background: none; border: none; color: var(--muted); cursor: pointer; padding: 4px 6px; font-size: 15px; border-radius: var(--r); transition: .15s; }
+  .ep-card-del:hover { color: var(--bad); background: var(--bad-bg); }
+  .ep-card-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .ep-field { display: flex; flex-direction: column; gap: 3px; }
+  .ep-field label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .ep-field input, .ep-field select { width: 100%; background: var(--input); border: 1px solid var(--border); border-radius: var(--r); padding: 8px 10px; font: 13px var(--font); color: var(--text); transition: .15s; height: 36px; box-sizing: border-box; -webkit-appearance: none; -moz-appearance: none; appearance: none; margin: 0; }
+  .ep-field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23636d84' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; padding-right: 28px; cursor: pointer; }
+  .ep-field input:focus, .ep-field select:focus { outline: none; border-color: var(--accent); }
+  .ep-field input::placeholder { color: var(--muted); }
+  .ep-field-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  @media (max-width: 480px) { .ep-field-row { grid-template-columns: 1fr; } }
+  .model-add-row { display: flex; gap: 6px; margin-top: 10px; }
+  .model-add-row input { flex: 1; }
+  .alias-add-row { display: flex; gap: 6px; margin-top: 10px; align-items: center; }
+  .alias-add-row input { flex: 1; min-width: 60px; }
+  .alias-add-row .ar-arrow { color: var(--muted); flex-shrink: 0; }
+  .preview-wrap { margin-top: 14px; display: none !important; }
+  .preview-wrap.show { display: block !important; }
+  .preview-wrap pre {
+    background: #070b14; color: var(--ok);
+    border: 1px solid var(--border); border-radius: var(--r2);
+    padding: 18px 20px; max-height: 480px; overflow-y: auto;
+    font-size: 12.5px; line-height: 1.7;
+  }
+  html.light .preview-wrap pre { background: #1a1f30; }
+  .preview-toolbar {
+    display: flex; gap: 8px; align-items: center; justify-content: flex-end;
+    margin-bottom: 8px;
+  }
+  .copy-btn {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--text-dim); padding: 5px 12px; border-radius: var(--r);
+    font: 12px var(--font); cursor: pointer; transition: .15s;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .copy-btn.copied { color: var(--ok); border-color: var(--ok); }
+  .cfg-page-header {
+    padding-top: 36px; padding-bottom: 6px;
+  }
+  .cfg-page-header h1 {
+    font-size: clamp(22px, 3vw, 28px); margin-bottom: 4px;
+    letter-spacing: -.02em; font-weight: 700;
+  }
+  .cfg-page-header .sub { margin-bottom: 28px; }
+  .server-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 14px; }
+  @media (max-width: 480px) { .server-grid { grid-template-columns: 1fr; } }
+  .section-icon { margin-right: 2px; }
+  .failover-desc-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;
+  }
+  .failover-desc-item {
+    background: var(--input); border: 1px solid var(--border); border-radius: var(--r);
+    padding: 10px 12px;
+  }
+  .failover-desc-item .cfg-label { margin-bottom: 2px; }
+  .failover-desc-item .cfg-help { margin-top: 0; }
+  @media (max-width: 480px) { .failover-desc-grid { grid-template-columns: 1fr; } }
+  .bottom-actions {
+    display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;
+    margin-top: 20px; padding-bottom: 48px;
+  }
+  @media (max-width: 768px) {
+    .bottom-actions { flex-direction: column; }
+    .bottom-actions .btn { width: 100%; justify-content: center; }
+  }
+</style>
 </head>
 <body>
 
 <nav class="nav">
   <div class="nav-inner">
-    <a class="nav-brand" href="./"><span class="logo">◆</span> MaxPlus Relay</a>
+    <a class="nav-brand" href="./">
+      <span class="logo">&#9670;</span> MaxPlus Relay
+    </a>
     <div class="nav-links">
-      <a href="./">Home</a>
-      <a href="./config.html" style="color:var(--text)">Config</a>
+      <a href="./">หน้าแรก</a>
+      <a href="./#features">คุณสมบัติ</a>
+      <a href="./#install">ติดตั้ง</a>
+      <a href="./#troubleshoot">แก้ปัญหา</a>
+      <a href="./#errors">ข้อผิดพลาด</a>
+      <a href="./config.html" style="color:var(--text)">ตั้งค่า</a>
       <button id="theme-toggle" class="theme-toggle" aria-label="Toggle theme">
         <iconify-icon icon="tabler:sun" class="t-sun"></iconify-icon>
         <iconify-icon icon="tabler:moon" class="t-moon"></iconify-icon>
       </button>
-      <a class="nav-cta" href="https://github.com/botnick/maxplus-relay">GitHub</a>
+      <a class="nav-cta" href="https://github.com/botnick/maxplus-relay"><iconify-icon icon="tabler:brand-github" style="font-size:15px;vertical-align:-.1em"></iconify-icon> GitHub</a>
     </div>
   </div>
 </nav>
 
-<div class="wrap" style="padding-top:36px;padding-bottom:60px">
-  <h1 style="font-size:26px;margin-bottom:4px;letter-spacing:-.01em">Config Builder</h1>
-  <p class="sub" style="margin-bottom:28px">สร้าง config.yaml แบบ visual แล้วกด Download</p>
+<div class="wrap cfg-page-header">
+  <h1><iconify-icon icon="tabler:settings" style="vertical-align:-.1em;color:var(--accent)"></iconify-icon> Config Builder</h1>
+  <p class="sub">สร้าง <code>config.yaml</code> สำหรับ MaxPlus Relay แบบ visual -- กรอกข้อมูล แล้วกด Download ได้เลย</p>
+</div>
 
-  <!-- Server -->
+<div class="wrap" style="padding-bottom:0">
+
+  <!-- ==================== Server ==================== -->
   <div class="cfg-card">
-    <div class="cfg-head"><iconify-icon icon="tabler:server"></iconify-icon> Server</div>
+    <div class="cfg-head">
+      <iconify-icon icon="tabler:server"></iconify-icon> เซิร์ฟเวอร์
+      <small>ที่อยู่ที่ Relay จะรับ request</small>
+    </div>
     <div class="cfg-body">
-      <label class="cfg-label">Listen Address</label>
-      <input type="text" id="cfg-listen" value="127.0.0.1:8080" class="cfg-input">
+      <div class="server-grid">
+        <div class="fg">
+          <label>ที่อยู่ Listen</label>
+          <input type="text" id="cfg-listen" value="127.0.0.1:8080" placeholder="127.0.0.1:8080">
+          <div class="cfg-help">ใส่ 0.0.0.0:8080 ถ้าให้เครื่องอื่นเข้าถึง</div>
+        </div>
+        <div class="fg">
+          <label>ระดับ Log</label>
+          <select id="cfg-loglevel" class="cfg-input">
+            <option value="info" selected>info (ปกติ)</option>
+            <option value="debug">debug (ละเอียด)</option>
+            <option value="warn">warn</option>
+            <option value="error">error</option>
+          </select>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- Endpoints -->
+  <!-- ==================== Endpoints ==================== -->
   <div class="cfg-card">
-    <div class="cfg-head"><iconify-icon icon="tabler:cloud"></iconify-icon> Endpoints <small>weight สูง = ลองก่อน</small></div>
+    <div class="cfg-head">
+      <iconify-icon icon="tabler:cloud"></iconify-icon> Endpoints
+      <small>weight สูง = ลองก่อน</small>
+    </div>
     <div class="cfg-body">
-      <div class="ep-labels"><span>Name</span><span>Base URL</span><span>W</span><span>Format</span><span></span></div>
       <div id="endpoints-list"></div>
-      <button class="add-row" id="btn-add-ep">+ เพิ่ม Endpoint</button>
+      <button class="add-row" id="btn-add-ep"><iconify-icon icon="tabler:plus" class="ic"></iconify-icon> เพิ่ม Endpoint</button>
     </div>
   </div>
 
-  <!-- Models -->
+  <!-- ==================== Models ==================== -->
   <div class="cfg-card">
-    <div class="cfg-head"><iconify-icon icon="tabler:cpu"></iconify-icon> Models <small>ติ๊ก endpoint ที่รองรับ</small></div>
+    <div class="cfg-head">
+      <iconify-icon icon="tabler:cpu"></iconify-icon> Models
+      <small>เลือก endpoint ที่รองรับแต่ละ model</small>
+    </div>
     <div class="cfg-body">
+      <p class="cfg-section-desc">กดชื่อ endpoint เพื่อเปิด/ปิด (สีฟ้า = เปิด)</p>
       <div id="models-list"></div>
-      <div style="display:flex;gap:6px;margin-top:8px">
-        <input type="text" id="new-model-name" placeholder="เพิ่ม model เช่น claude-opus-4-7" class="cfg-input" style="flex:1">
-        <button class="add-row" style="width:auto;padding:6px 14px" id="btn-add-model">+</button>
+      <div class="model-add-row">
+        <input type="text" id="new-model-name" placeholder="เพิ่ม model เช่น claude-opus-4-7" class="cfg-input">
+        <button class="add-row" style="width:auto;padding:7px 16px" id="btn-add-model"><iconify-icon icon="tabler:plus" class="ic"></iconify-icon> เพิ่ม</button>
       </div>
     </div>
   </div>
 
-  <!-- Aliases -->
+  <!-- ==================== Aliases ==================== -->
   <div class="cfg-card">
-    <div class="cfg-head"><iconify-icon icon="tabler:tag"></iconify-icon> Aliases <small>ชื่อย่อ</small></div>
+    <div class="cfg-head">
+      <iconify-icon icon="tabler:tag"></iconify-icon> Aliases
+      <small>ชื่อย่อเรียกแทน model เต็ม</small>
+    </div>
     <div class="cfg-body">
+      <p class="cfg-section-desc">เช่น <code>opus</code> → <code>claude-opus-4-7</code></p>
       <div id="aliases-list"></div>
-      <div style="display:flex;gap:6px;margin-top:8px">
-        <input type="text" id="new-alias-name" placeholder="ชื่อย่อ" class="cfg-input" style="flex:1">
-        <input type="text" id="new-alias-target" placeholder="ชี้ไป model" class="cfg-input" style="flex:1">
-        <button class="add-row" style="width:auto;padding:6px 14px" id="btn-add-alias">+</button>
+      <div class="alias-add-row">
+        <input type="text" id="new-alias-name" placeholder="ชื่อย่อ เช่น opus" class="cfg-input">
+        <span class="ar-arrow">&rarr;</span>
+        <input type="text" id="new-alias-target" placeholder="ชี้ไป model เช่น claude-opus-4-7" class="cfg-input">
+        <button class="add-row" style="width:auto;padding:7px 16px" id="btn-add-alias"><iconify-icon icon="tabler:plus" class="ic"></iconify-icon> เพิ่ม</button>
       </div>
     </div>
   </div>
 
-  <!-- Failover -->
+  <!-- ==================== Failover ==================== -->
   <div class="cfg-card">
-    <div class="cfg-head"><iconify-icon icon="tabler:shield-bolt"></iconify-icon> Failover</div>
+    <div class="cfg-head">
+      <iconify-icon icon="tabler:shield-bolt"></iconify-icon> Failover &amp; Circuit Breaker
+      <small>ตั้งค่าการ retry และป้องกัน endpoint พัง</small>
+    </div>
     <div class="cfg-body">
+      <p class="cfg-section-desc">endpoint พังซ้ำ → circuit breaker หยุดส่งชั่วคราว แล้วลองใหม่</p>
       <div class="cfg-grid4">
-        <div><label class="cfg-label">Max Retries</label><input type="number" id="cfg-retries" value="3" min="1" max="10" class="cfg-input"></div>
-        <div><label class="cfg-label">Retry Delay</label><input type="text" id="cfg-delay" value="100ms" class="cfg-input"></div>
-        <div><label class="cfg-label">CB Threshold</label><input type="number" id="cfg-cb-fail" value="3" min="1" class="cfg-input"></div>
-        <div><label class="cfg-label">CB Timeout</label><input type="text" id="cfg-cb-timeout" value="30s" class="cfg-input"></div>
+        <div class="fg">
+          <label>ลองกี่ครั้ง</label>
+          <input type="number" id="cfg-retries" value="3" min="1" max="10" class="cfg-input">
+          <div class="cfg-help">ลอง endpoint ถัดไปกี่รอบ</div>
+        </div>
+        <div class="fg">
+          <label>หน่วงเวลา</label>
+          <input type="text" id="cfg-delay" value="100ms" class="cfg-input" placeholder="100ms">
+          <div class="cfg-help">รอนานเท่าไหร่ก่อนลองถัดไป</div>
+        </div>
+        <div class="fg">
+          <label>พังกี่ครั้ง</label>
+          <input type="number" id="cfg-cb-fail" value="3" min="1" class="cfg-input">
+          <div class="cfg-help">ถึงจะเปิด circuit breaker</div>
+        </div>
+        <div class="fg">
+          <label>หยุดนานเท่าไหร่</label>
+          <input type="text" id="cfg-cb-timeout" value="30s" class="cfg-input" placeholder="30s">
+          <div class="cfg-help">ก่อนลอง endpoint นั้นใหม่</div>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Preview -->
-  <div id="yaml-preview"></div>
-
-  <!-- Actions -->
-  <div class="cfg-actions">
-    <button class="btn btn-ghost btn-sm" id="btn-reset"><iconify-icon icon="tabler:rotate-clockwise" class="ic"></iconify-icon> Reset</button>
-    <button class="btn btn-ghost btn-sm" id="btn-preview"><iconify-icon icon="tabler:eye" class="ic"></iconify-icon> Preview</button>
-    <button class="btn btn-primary btn-sm" id="btn-download"><iconify-icon icon="tabler:download" class="ic"></iconify-icon> Download config.yaml</button>
+  <!-- ==================== Health Check ==================== -->
+  <div class="cfg-card">
+    <div class="cfg-head">
+      <iconify-icon icon="tabler:heartbeat"></iconify-icon> Health Check
+      <small>ตรวจสุขภาพ endpoint อัตโนมัติ</small>
+    </div>
+    <div class="cfg-body">
+      <p class="cfg-section-desc">ตรวจว่า endpoint ยังใช้ได้ ถ้าล่ม circuit breaker เปิดอัตโนมัติ</p>
+      <div class="server-grid">
+        <div class="fg">
+          <label>เปิดใช้งาน</label>
+          <select id="cfg-hc-enabled" class="cfg-input">
+            <option value="true" selected>เปิด (true)</option>
+            <option value="false">ปิด (false)</option>
+          </select>
+          <div class="cfg-help">แนะนำให้เปิดเพื่อตรวจจับ endpoint ที่ล่มเร็วขึ้น</div>
+        </div>
+        <div class="fg">
+          <label>Interval</label>
+          <input type="text" id="cfg-hc-interval" value="30s" class="cfg-input" placeholder="30s">
+          <div class="cfg-help">ตรวจทุกกี่วินาที เช่น 30s, 1m</div>
+        </div>
+      </div>
+    </div>
   </div>
+
+  <!-- ==================== Preview ==================== -->
+  <div class="cfg-card">
+    <div class="cfg-head">
+      <iconify-icon icon="tabler:code"></iconify-icon> Preview YAML
+      <small>ดูตัวอย่าง config ที่จะ generate</small>
+    </div>
+    <div class="cfg-body">
+      <p class="cfg-section-desc">กด Preview เพื่อดูไฟล์ที่จะได้</p>
+      <button class="btn btn-ghost btn-sm" id="btn-preview" style="width:100%">
+        <iconify-icon icon="tabler:eye" class="ic"></iconify-icon> สร้าง Preview
+      </button>
+      <div class="preview-wrap" id="yaml-preview">
+        <div class="preview-toolbar">
+          <button class="copy-btn" id="btn-copy" title="Copy to clipboard">
+            <iconify-icon icon="tabler:copy"></iconify-icon> Copy
+          </button>
+        </div>
+        <pre id="yaml-output"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Bottom Actions ==================== -->
+  <div class="bottom-actions">
+    <button class="btn btn-ghost btn-sm" id="btn-reset">
+      <iconify-icon icon="tabler:rotate-clockwise" class="ic"></iconify-icon> รีเซ็ตค่าเริ่มต้น
+    </button>
+    <button class="btn btn-primary btn-sm" id="btn-download">
+      <iconify-icon icon="tabler:download" class="ic"></iconify-icon> Download config.yaml
+    </button>
+  </div>
+
 </div>
 
 <footer class="footer">
-  <p>MaxPlus Relay · MIT · <a href="./">Home</a> · <a href="https://github.com/botnick/maxplus-relay">GitHub</a></p>
+  <p>MaxPlus Relay &middot; MIT Licensed &middot; <a href="./">หน้าแรก</a> &middot; <a href="https://github.com/botnick/maxplus-relay">GitHub</a></p>
+  <p>สร้างด้วย Go &middot; Single binary &middot; Zero dependencies</p>
 </footer>
 
 <script>
-// Theme
-const t=document.getElementById('theme-toggle'),h=document.documentElement;
-const s=localStorage.getItem('theme');if(s)h.className=s;
-if(t)t.onclick=()=>{h.classList.toggle('dark');h.classList.toggle('light');
-localStorage.setItem('theme',h.classList.contains('light')?'light':'dark');};
+// ── Theme toggle (syncs with index.html via localStorage) ──
+(function(){
+  var toggle = document.getElementById('theme-toggle');
+  var root = document.documentElement;
+  var saved = localStorage.getItem('theme');
+  if (saved) root.className = saved;
+  if (toggle) toggle.onclick = function(){
+    root.classList.toggle('dark');
+    root.classList.toggle('light');
+    localStorage.setItem('theme', root.classList.contains('light') ? 'light' : 'dark');
+  };
+})();
 
-// State
-let eps=[
-  {n:'native',u:'https://api.maxplus-ai.cc',w:100,f:'anthropic'},
-  {n:'aws',u:'https://api.maxplus-ai.cc/claude-aws',w:90,f:'anthropic'},
-  {n:'mirror',u:'https://api.maxplus-ai.cc/mirrorpools',w:70,f:'anthropic'}
+// ── Default data ──
+var DEFAULT_EPS = [
+  { n: 'native', u: 'https://api.maxplus-ai.cc', w: 100, f: 'anthropic', prefix: '', key: '' },
+  { n: 'aws',    u: 'https://api.maxplus-ai.cc/claude-aws', w: 90, f: 'anthropic', prefix: 'aws/', key: '' },
+  { n: 'mirror', u: 'https://api.maxplus-ai.cc/mirrorpools', w: 70, f: 'anthropic', prefix: '', key: '' }
 ];
-let mods=[
-  {n:'claude-opus-4-7',e:['native','aws','mirror']},
-  {n:'claude-opus-4-6',e:['native','aws','mirror']},
-  {n:'claude-sonnet-4-6',e:['native','aws','mirror']},
-  {n:'claude-sonnet-4-5',e:['native','aws','mirror']},
-  {n:'claude-haiku-4-5',e:['native','aws','mirror']},
-  {n:'gpt-5.5',e:['native']},{n:'gpt-5.4',e:['native']},{n:'gpt-5.4-mini',e:['native']}
+var DEFAULT_MODS = [
+  { n: 'claude-opus-4-7',   e: ['native','aws','mirror'] },
+  { n: 'claude-opus-4-6',   e: ['native','aws','mirror'] },
+  { n: 'claude-sonnet-4-6', e: ['native','aws','mirror'] },
+  { n: 'claude-sonnet-4-5', e: ['native','aws','mirror'] },
+  { n: 'claude-haiku-4-5',  e: ['native','aws','mirror'] },
+  { n: 'gpt-5.5',      e: ['native'] },
+  { n: 'gpt-5.4',      e: ['native'] },
+  { n: 'gpt-5.4-mini', e: ['native'] }
 ];
-let als=[{n:'opus',t:'claude-opus-4-7'},{n:'sonnet',t:'claude-sonnet-4-6'},{n:'haiku',t:'claude-haiku-4-5'}];
+var DEFAULT_ALS = [
+  { n: 'opus',   t: 'claude-opus-4-7' },
+  { n: 'sonnet', t: 'claude-sonnet-4-6' },
+  { n: 'haiku',  t: 'claude-haiku-4-5' }
+];
 
-function rEps(){
-  const c=document.getElementById('endpoints-list');if(!c)return;
-  c.innerHTML=eps.map((e,i)=>`<div class="ep">
-    <input class="ep-name" value="${e.n}" onchange="eps[${i}].n=this.value;rMods();rEps()">
-    <input class="ep-url" value="${e.u}" onchange="eps[${i}].u=this.value">
-    <input class="ep-w" value="${e.w}" type="number" onchange="eps[${i}].w=+this.value">
-    <select class="ep-fmt" onchange="eps[${i}].f=this.value">
-      <option value="anthropic" ${e.f==='anthropic'?'selected':''}>Anthropic</option>
-      <option value="openai" ${e.f==='openai'?'selected':''}>OpenAI</option>
-    </select>
-    <button class="ep-del" onclick="eps.splice(${i},1);rEps();rMods()"><iconify-icon icon="tabler:x"></iconify-icon></button>
-  </div>`).join('');
+// ── State (deep-copy from defaults) ──
+function cloneArr(a){ return JSON.parse(JSON.stringify(a)); }
+var eps  = cloneArr(DEFAULT_EPS);
+var mods = cloneArr(DEFAULT_MODS);
+var als  = cloneArr(DEFAULT_ALS);
+
+// ── DOM helpers ──
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ── Render Endpoints ──
+function renderEndpoints(){
+  var c = $('endpoints-list');
+  if (!c) return;
+  var html = '';
+  for (var i = 0; i < eps.length; i++){
+    var e = eps[i];
+    html += '<div class="ep-card">';
+    html += '<div class="ep-card-head">';
+    html += '<span class="ep-card-num">' + (i+1) + '</span>';
+    html += '<input class="ep-card-name" value="' + esc(e.n) + '" data-idx="' + i + '" data-field="n" placeholder="ชื่อ endpoint">';
+    html += '<button class="ep-card-del" data-delidx="' + i + '" title="ลบ"><iconify-icon icon="tabler:trash"></iconify-icon></button>';
+    html += '</div>';
+    html += '<div class="ep-card-body">';
+    html += '<div class="ep-field"><label>Base URL</label><input value="' + esc(e.u) + '" data-idx="' + i + '" data-field="u" placeholder="https://api.example.com"></div>';
+    html += '<div class="ep-field-row">';
+    html += '<div class="ep-field"><label>Weight</label><input value="' + e.w + '" type="number" min="1" max="100" data-idx="' + i + '" data-field="w"></div>';
+    html += '<div class="ep-field"><label>Format</label><select data-idx="' + i + '" data-field="f"><option value="anthropic"' + (e.f==='anthropic'?' selected':'') + '>Anthropic</option><option value="openai"' + (e.f==='openai'?' selected':'') + '>OpenAI</option></select></div>';
+    html += '<div class="ep-field"><label>Prefix</label><input value="' + esc(e.prefix||'') + '" data-idx="' + i + '" data-field="prefix" placeholder="เช่น aws/"></div>';
+    html += '</div>';
+    html += '<div class="ep-field"><label>API Key <span style="color:var(--muted);font-weight:400">(ถ้าใช้ provider อื่น)</span></label><input value="' + esc(e.key||'') + '" data-idx="' + i + '" data-field="key" placeholder="ปล่อยว่างถ้าใช้ MaxPlus" type="password"></div>';
+    html += '</div></div>';
+  }
+  c.innerHTML = html;
 }
 
-function rMods(){
-  const c=document.getElementById('models-list');if(!c)return;
-  const en=eps.map(e=>e.n);
-  c.innerHTML=mods.map((m,i)=>`<div class="mr">
-    <span class="mr-name">${m.n}</span>
-    <div class="mr-chips">${en.map(e=>`<span class="chip ${m.e.includes(e)?'on':''}" onclick="toggleEp(${i},'${e}')">${e}</span>`).join('')}</div>
-    <button class="mr-del" onclick="mods.splice(${i},1);rMods()"><iconify-icon icon="tabler:x"></iconify-icon></button>
-  </div>`).join('');
+// ── Render Models ──
+function renderModels(){
+  var c = $('models-list');
+  if (!c) return;
+  var epNames = [];
+  for (var i = 0; i < eps.length; i++) epNames.push(eps[i].n);
+  var html = '';
+  for (var i = 0; i < mods.length; i++){
+    var m = mods[i];
+    html += '<div class="mr">';
+    html += '<span class="mr-name">' + esc(m.n) + '</span>';
+    html += '<div class="mr-chips">';
+    for (var j = 0; j < epNames.length; j++){
+      var isOn = m.e.indexOf(epNames[j]) >= 0;
+      html += '<span class="chip' + (isOn ? ' on' : '') + '" data-mi="' + i + '" data-ep="' + esc(epNames[j]) + '">' + esc(epNames[j]) + '</span>';
+    }
+    html += '</div>';
+    html += '<button class="mr-del" data-delmod="' + i + '" title="ลบ model นี้"><iconify-icon icon="tabler:x"></iconify-icon></button>';
+    html += '</div>';
+  }
+  c.innerHTML = html;
 }
 
-function rAls(){
-  const c=document.getElementById('aliases-list');if(!c)return;
-  c.innerHTML=als.map((a,i)=>`<div class="ar">
-    <input value="${a.n}" onchange="als[${i}].n=this.value" style="max-width:90px">
-    <span class="ar-arrow">&rarr;</span>
-    <input value="${a.t}" onchange="als[${i}].t=this.value">
-    <button class="ar-del" onclick="als.splice(${i},1);rAls()"><iconify-icon icon="tabler:x"></iconify-icon></button>
-  </div>`).join('');
+// ── Render Aliases ──
+function renderAliases(){
+  var c = $('aliases-list');
+  if (!c) return;
+  var html = '';
+  for (var i = 0; i < als.length; i++){
+    var a = als[i];
+    html += '<div class="ar">';
+    html += '<input value="' + esc(a.n) + '" data-ai="' + i + '" data-af="n" placeholder="ชื่อย่อ" style="max-width:120px">';
+    html += '<span class="ar-arrow">&rarr;</span>';
+    html += '<input value="' + esc(a.t) + '" data-ai="' + i + '" data-af="t" placeholder="ชี้ไป model">';
+    html += '<button class="ar-del" data-delal="' + i + '" title="ลบ alias นี้"><iconify-icon icon="tabler:x"></iconify-icon></button>';
+    html += '</div>';
+  }
+  c.innerHTML = html;
 }
 
-function toggleEp(i,e){const m=mods[i];const x=m.e.indexOf(e);if(x>=0)m.e.splice(x,1);else m.e.push(e);rMods()}
+// ── Event delegation ──
+document.addEventListener('change', function(ev){
+  var t = ev.target;
+  // Endpoint field change
+  if (t.dataset && t.dataset.idx !== undefined && t.dataset.field){
+    var idx = parseInt(t.dataset.idx, 10);
+    var field = t.dataset.field;
+    if (eps[idx]){
+      var oldName = eps[idx].n;
+      if (field === 'w') eps[idx][field] = parseInt(t.value, 10) || 1;
+      else eps[idx][field] = t.value;
+      // If name changed, update model references
+      if (field === 'n' && oldName !== t.value){
+        for (var i = 0; i < mods.length; i++){
+          var pos = mods[i].e.indexOf(oldName);
+          if (pos >= 0) mods[i].e[pos] = t.value;
+        }
+        renderModels();
+      }
+      renderEndpoints();
+    }
+    hidePreview();
+  }
+  // Alias field change
+  if (t.dataset && t.dataset.ai !== undefined && t.dataset.af){
+    var ai = parseInt(t.dataset.ai, 10);
+    if (als[ai]) als[ai][t.dataset.af] = t.value;
+    hidePreview();
+  }
+});
 
-function yaml(){
-  const v=id=>(document.getElementById(id)||{}).value||'';
-  let y=`# MaxPlus Relay config.yaml\nserver:\n  listen: "${v('cfg-listen')}"\n\nendpoints:\n`;
-  eps.forEach(e=>{y+=`  ${e.n}:\n    base_url: "${e.u}"\n    weight: ${e.w}\n`;if(e.f!=='anthropic')y+=`    format: "${e.f}"\n`});
-  y+='\nmodels:\n';mods.forEach(m=>{y+=`  ${m.n}: [${m.e.join(', ')}]\n`});
-  if(als.length){y+='\naliases:\n';als.forEach(a=>{y+=`  ${a.n}: ${a.t}\n`})}
-  y+=`\nfailover:\n  max_retries: ${v('cfg-retries')}\n  retry_delay: ${v('cfg-delay')}\n`;
-  y+=`\ncircuit_breaker:\n  failure_threshold: ${v('cfg-cb-fail')}\n  timeout: ${v('cfg-cb-timeout')}\n`;
-  y+='\nhealth_check:\n  enabled: true\n  interval: 30s\n';return y;
-}
+document.addEventListener('click', function(ev){
+  var t = ev.target.closest('[data-delidx]');
+  if (t){ eps.splice(parseInt(t.dataset.delidx,10),1); renderEndpoints(); renderModels(); hidePreview(); return; }
+  t = ev.target.closest('[data-delmod]');
+  if (t){ mods.splice(parseInt(t.dataset.delmod,10),1); renderModels(); hidePreview(); return; }
+  t = ev.target.closest('[data-delal]');
+  if (t){ als.splice(parseInt(t.dataset.delal,10),1); renderAliases(); hidePreview(); return; }
+  // Chip toggle
+  t = ev.target.closest('.chip[data-mi]');
+  if (t){
+    var mi = parseInt(t.dataset.mi, 10);
+    var epName = t.dataset.ep;
+    var pos = mods[mi].e.indexOf(epName);
+    if (pos >= 0) mods[mi].e.splice(pos, 1);
+    else mods[mi].e.push(epName);
+    renderModels();
+    hidePreview();
+  }
+});
 
-document.getElementById('btn-add-ep').onclick=()=>{eps.push({n:'new',u:'https://',w:50,f:'anthropic'});rEps()};
-document.getElementById('btn-add-model').onclick=()=>{const n=document.getElementById('new-model-name');if(n.value){mods.push({n:n.value,e:[eps[0]?.n||'']});n.value='';rMods()}};
-document.getElementById('btn-add-alias').onclick=()=>{const n=document.getElementById('new-alias-name'),t=document.getElementById('new-alias-target');if(n.value&&t.value){als.push({n:n.value,t:t.value});n.value='';t.value='';rAls()}};
-document.getElementById('btn-preview').onclick=()=>{const p=document.getElementById('yaml-preview');const v=p.style.display==='block';p.style.display=v?'none':'block';if(!v)p.innerHTML='<pre>'+yaml().replace(/</g,'&lt;')+'</pre>'};
-document.getElementById('btn-download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([yaml()],{type:'text/yaml'}));a.download='config.yaml';a.click()};
-document.getElementById('btn-reset').onclick=()=>{
-  eps=[{n:'native',u:'https://api.maxplus-ai.cc',w:100,f:'anthropic'},{n:'aws',u:'https://api.maxplus-ai.cc/claude-aws',w:90,f:'anthropic'},{n:'mirror',u:'https://api.maxplus-ai.cc/mirrorpools',w:70,f:'anthropic'}];
-  mods=[{n:'claude-opus-4-7',e:['native','aws','mirror']},{n:'claude-opus-4-6',e:['native','aws','mirror']},{n:'claude-sonnet-4-6',e:['native','aws','mirror']},{n:'claude-sonnet-4-5',e:['native','aws','mirror']},{n:'claude-haiku-4-5',e:['native','aws','mirror']},{n:'gpt-5.5',e:['native']},{n:'gpt-5.4',e:['native']},{n:'gpt-5.4-mini',e:['native']}];
-  als=[{n:'opus',t:'claude-opus-4-7'},{n:'sonnet',t:'claude-sonnet-4-6'},{n:'haiku',t:'claude-haiku-4-5'}];
-  document.getElementById('cfg-listen').value='127.0.0.1:8080';document.getElementById('cfg-retries').value='3';
-  document.getElementById('cfg-delay').value='100ms';document.getElementById('cfg-cb-fail').value='3';document.getElementById('cfg-cb-timeout').value='30s';
-  rEps();rMods();rAls();
+// ── Add buttons ──
+$('btn-add-ep').onclick = function(){
+  eps.push({ n: 'new-ep', u: 'https://', w: 50, f: 'anthropic', prefix: '', key: '' });
+  renderEndpoints();
+  renderModels();
+  hidePreview();
+  // Focus the new name input
+  var inputs = $('endpoints-list').querySelectorAll('.ep-name');
+  if (inputs.length) inputs[inputs.length - 1].focus();
 };
 
-rEps();rMods();rAls();
+$('btn-add-model').onclick = function(){
+  var input = $('new-model-name');
+  var name = input.value.trim();
+  if (!name) { input.focus(); return; }
+  // Check duplicate
+  for (var i = 0; i < mods.length; i++){
+    if (mods[i].n === name) { input.focus(); return; }
+  }
+  var defaultEps = eps.length ? [eps[0].n] : [];
+  mods.push({ n: name, e: defaultEps });
+  input.value = '';
+  renderModels();
+  hidePreview();
+};
+// Allow Enter key to add model
+$('new-model-name').addEventListener('keydown', function(ev){
+  if (ev.key === 'Enter') { ev.preventDefault(); $('btn-add-model').click(); }
+});
+
+$('btn-add-alias').onclick = function(){
+  var nameInput   = $('new-alias-name');
+  var targetInput = $('new-alias-target');
+  var n = nameInput.value.trim();
+  var t = targetInput.value.trim();
+  if (!n || !t) { (n ? targetInput : nameInput).focus(); return; }
+  als.push({ n: n, t: t });
+  nameInput.value = '';
+  targetInput.value = '';
+  renderAliases();
+  hidePreview();
+};
+$('new-alias-target').addEventListener('keydown', function(ev){
+  if (ev.key === 'Enter') { ev.preventDefault(); $('btn-add-alias').click(); }
+});
+
+// ── Generate YAML ──
+function generateYAML(){
+  var listen   = $('cfg-listen').value   || '127.0.0.1:8080';
+  var loglevel = $('cfg-loglevel').value  || 'info';
+  var retries  = $('cfg-retries').value  || '3';
+  var delay    = $('cfg-delay').value    || '100ms';
+  var cbFail   = $('cfg-cb-fail').value  || '3';
+  var cbTime   = $('cfg-cb-timeout').value || '30s';
+
+  var lines = [];
+  lines.push('# MaxPlus Relay config.yaml');
+  lines.push('# Generated by Config Builder');
+  lines.push('');
+  lines.push('server:');
+  lines.push('  listen: "' + listen + '"');
+  if (loglevel !== 'info') lines.push('  log_level: "' + loglevel + '"');
+  lines.push('');
+  lines.push('endpoints:');
+  for (var i = 0; i < eps.length; i++){
+    var e = eps[i];
+    lines.push('  ' + e.n + ':');
+    lines.push('    base_url: "' + e.u + '"');
+    lines.push('    weight: ' + e.w);
+    if (e.prefix) lines.push('    model_prefix: "' + e.prefix + '"');
+    if (e.key) lines.push('    api_key: "' + e.key + '"');
+    if (e.f !== 'anthropic') lines.push('    format: "' + e.f + '"');
+  }
+  lines.push('');
+  lines.push('models:');
+  for (var i = 0; i < mods.length; i++){
+    var m = mods[i];
+    lines.push('  ' + m.n + ': [' + m.e.join(', ') + ']');
+  }
+  if (als.length){
+    lines.push('');
+    lines.push('aliases:');
+    for (var i = 0; i < als.length; i++){
+      lines.push('  ' + als[i].n + ': ' + als[i].t);
+    }
+  }
+  lines.push('');
+  lines.push('failover:');
+  lines.push('  max_retries: ' + retries);
+  lines.push('  retry_delay: ' + delay);
+  lines.push('');
+  lines.push('circuit_breaker:');
+  lines.push('  failure_threshold: ' + cbFail);
+  lines.push('  timeout: ' + cbTime);
+  lines.push('');
+  var hcEnabled  = $('cfg-hc-enabled') ? $('cfg-hc-enabled').value : 'true';
+  var hcInterval = $('cfg-hc-interval') ? $('cfg-hc-interval').value : '30s';
+  lines.push('health_check:');
+  lines.push('  enabled: ' + hcEnabled);
+  lines.push('  interval: ' + (hcInterval || '30s'));
+  lines.push('');
+  return lines.join('\n');
+}
+
+// ── Preview ──
+function hidePreview(){
+  var wrap = $('yaml-preview');
+  if (wrap) wrap.classList.remove('show');
+}
+
+$('btn-preview').onclick = function(){
+  var wrap = $('yaml-preview');
+  var out  = $('yaml-output');
+  if (wrap.classList.contains('show')){
+    wrap.classList.remove('show');
+    return;
+  }
+  var yamlStr = generateYAML();
+  out.textContent = yamlStr;
+  wrap.classList.add('show');
+  // Scroll to preview
+  wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+};
+
+// ── Copy ──
+$('btn-copy').onclick = function(){
+  var yamlStr = generateYAML();
+  var btn = $('btn-copy');
+  if (navigator.clipboard){
+    navigator.clipboard.writeText(yamlStr).then(function(){
+      btn.classList.add('copied');
+      btn.innerHTML = '<iconify-icon icon="tabler:check"></iconify-icon> Copied!';
+      setTimeout(function(){
+        btn.classList.remove('copied');
+        btn.innerHTML = '<iconify-icon icon="tabler:copy"></iconify-icon> Copy';
+      }, 2000);
+    });
+  } else {
+    // Fallback
+    var ta = document.createElement('textarea');
+    ta.value = yamlStr; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch(e){}
+    document.body.removeChild(ta);
+    btn.classList.add('copied');
+    btn.innerHTML = '<iconify-icon icon="tabler:check"></iconify-icon> Copied!';
+    setTimeout(function(){
+      btn.classList.remove('copied');
+      btn.innerHTML = '<iconify-icon icon="tabler:copy"></iconify-icon> Copy';
+    }, 2000);
+  }
+};
+
+// ── Download ──
+$('btn-download').onclick = function(){
+  var yamlStr = generateYAML();
+  var blob = new Blob([yamlStr], { type: 'text/yaml' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'config.yaml';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
+
+// ── Reset ──
+$('btn-reset').onclick = function(){
+  eps  = cloneArr(DEFAULT_EPS);
+  mods = cloneArr(DEFAULT_MODS);
+  als  = cloneArr(DEFAULT_ALS);
+  $('cfg-listen').value     = '127.0.0.1:8080';
+  $('cfg-loglevel').value   = 'info';
+  $('cfg-retries').value    = '3';
+  $('cfg-delay').value      = '100ms';
+  $('cfg-cb-fail').value    = '3';
+  $('cfg-cb-timeout').value = '30s';
+  if ($('cfg-hc-enabled')) $('cfg-hc-enabled').value = 'true';
+  if ($('cfg-hc-interval')) $('cfg-hc-interval').value = '30s';
+  renderEndpoints();
+  renderModels();
+  renderAliases();
+  hidePreview();
+};
+
+// ── Init ──
+renderEndpoints();
+renderModels();
+renderAliases();
 </script>
 </body>
 </html>

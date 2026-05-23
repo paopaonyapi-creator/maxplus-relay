@@ -30,6 +30,8 @@ func main() {
 	cfg, err := config.Load(*configPath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "\033[31mERROR\033[0m config: %v\n", err)
+		fmt.Fprintf(os.Stderr, "\nPress Enter to exit...")
+		fmt.Scanln()
 		os.Exit(1)
 	}
 
@@ -101,6 +103,8 @@ func main() {
 		logger.Info("server starting on %s", cfg.Server.Listen)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			logger.Error("server error: %v", err)
+			fmt.Fprintf(os.Stderr, "\nPress Enter to exit...")
+			fmt.Scanln()
 			os.Exit(1)
 		}
 	}()

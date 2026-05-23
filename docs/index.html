@@ -15,104 +15,118 @@
 <nav class="nav">
   <div class="nav-inner">
     <a class="nav-brand" href="./">
-      <span class="logo">◆</span> MaxPlus Relay
+      <span class="logo">&#9670;</span> MaxPlus Relay
     </a>
     <div class="nav-links">
-      <a href="#features">Features</a>
-      <a href="#install">Install</a>
-      <a href="./config.html">Config</a>
-      <a href="#errors">Errors</a>
+      <a href="./">หน้าแรก</a>
+      <a href="#features">คุณสมบัติ</a>
+      <a href="#install">ติดตั้ง</a>
+      <a href="#troubleshoot">แก้ปัญหา</a>
+      <a href="#errors">ข้อผิดพลาด</a>
+      <a href="./config.html">ตั้งค่า</a>
       <button id="theme-toggle" class="theme-toggle" aria-label="Toggle theme">
         <iconify-icon icon="tabler:sun" class="t-sun"></iconify-icon>
         <iconify-icon icon="tabler:moon" class="t-moon"></iconify-icon>
       </button>
-      <a class="nav-cta" href="https://github.com/botnick/maxplus-relay">GitHub</a>
+      <a class="nav-cta" href="https://github.com/botnick/maxplus-relay"><iconify-icon icon="tabler:brand-github" style="font-size:15px;vertical-align:-.1em"></iconify-icon> GitHub</a>
     </div>
   </div>
 </nav>
 
+<!-- Hero -->
 <header class="hero">
-  <span class="tag">Open-source · MIT · Single binary · Go</span>
-  <h1>AI API <span class="accent-glow">Failover</span> Proxy</h1>
-  <p class="sub">
-    Relay proxy อัจฉริยะ ถ้า endpoint พัง ลองอันถัดไปอัตโนมัติ
-    ไม่ต้องแก้ code แม้แต่บรรทัดเดียว
-  </p>
-  <div class="hero-cta">
-    <a class="btn btn-primary" href="#install"><iconify-icon icon="tabler:download" class="ic"></iconify-icon> เริ่มใช้งาน</a>
-    <a class="btn btn-ghost" href="./config.html"><iconify-icon icon="tabler:settings" class="ic"></iconify-icon> Config Builder</a>
-  </div>
-  <div class="hero-stats">
-    <span><b>3</b> endpoints</span>
-    <span class="dot">·</span>
-    <span><b>8</b> models</span>
-    <span class="dot">·</span>
-    <span><b>2</b> protocols</span>
-    <span class="dot">·</span>
-    <span><b>Hot</b> reload</span>
+  <div class="wrap">
+    <div class="hero-split">
+      <div class="hero-left">
+        <span class="tag">Open-source &middot; MIT &middot; Single binary &middot; Go</span>
+        <h1>AI API <span class="accent-glow">Failover</span> Proxy</h1>
+        <p class="sub">Relay proxy อัจฉริยะ — ถ้า endpoint พัง ลองอันถัดไปอัตโนมัติ ไม่ต้องแก้ code แม้แต่บรรทัดเดียว</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="#install"><iconify-icon icon="tabler:download" class="ic"></iconify-icon> เริ่มใช้งาน</a>
+          <a class="btn btn-ghost" href="./config.html"><iconify-icon icon="tabler:settings" class="ic"></iconify-icon> ตั้งค่า</a>
+        </div>
+      </div>
+      <div class="hero-right">
+        <div class="terminal">
+          <div class="terminal-bar"><span class="td"></span><span class="td"></span><span class="td"></span></div>
+          <div class="terminal-body term-anim"><span class="term-line tl1"><span class="t-dim">$</span> ./maxplus-relay</span>
+<span class="term-line tl2"><span class="t-ok">&#10003;</span> <span class="t-dim">Listening</span> http://127.0.0.1:8080</span>
+<span class="term-line tl3"><span class="t-dim">  Endpoints:</span> <b>3</b> healthy</span>
+<span class="term-line tl4"><span class="t-dim">  Models:</span> <b>8</b> groups</span>
+<span class="term-line tl5"><span class="t-cyan">&#8592;</span> <span class="t-dim">REQ</span>  POST /v1/messages  <span class="t-accent">claude-opus-4-7</span></span>
+<span class="term-line tl6">  <span class="t-dim">TRY</span>  native &#8594; <span class="t-bad">503</span> Overloaded</span>
+<span class="term-line tl7">  <span class="t-dim">TRY</span>  aws    &#8594; <span class="t-ok">200</span> OK <span class="t-ok">&#10003;</span> <span class="t-dim">(342ms)</span></span>
+<span class="term-line tl8"><span class="t-cyan">&#8594;</span> <span class="t-ok">RES</span>  <span class="t-dim">200 streamed</span></span></div>
+        </div>
+      </div>
+    </div>
   </div>
 </header>
 
 <!-- How it works -->
-<section class="section" id="how">
+<section class="section alt-bg" id="how">
   <div class="wrap">
-    <h2>ทำงานยังไง</h2>
-    <div class="flow">
-      <div class="flow-step">
-        <div class="flow-icon"><iconify-icon icon="tabler:device-laptop"></iconify-icon></div>
-        <div class="flow-label">Your App</div>
+    <div class="section-center">
+      <h2 class="reveal">ทำงานยังไง</h2>
+      <p class="sub reveal d1">แค่ตั้ง <code>ANTHROPIC_BASE_URL=http://127.0.0.1:8080</code> — Relay จัดการ failover อัตโนมัติ</p>
+    </div>
+
+    <div class="flow-grid reveal d2">
+      <div class="flow-card">
+        <div class="flow-ic"><iconify-icon icon="tabler:device-laptop"></iconify-icon></div>
+        <h3>แอปของคุณ</h3>
+        <p>Claude Code, opencode<br>หรือ app ที่รองรับ</p>
       </div>
       <div class="flow-arrow"><iconify-icon icon="tabler:chevron-right"></iconify-icon></div>
-      <div class="flow-step relay">
-        <div class="flow-icon"><iconify-icon icon="tabler:transfer"></iconify-icon></div>
-        <div class="flow-label">Relay</div>
+      <div class="flow-card relay-card">
+        <div class="flow-ic relay-ic"><iconify-icon icon="tabler:transfer"></iconify-icon></div>
+        <h3>MaxPlus Relay</h3>
+        <p>ลอง endpoint ตาม priority<br>ถ้าพัง ลองอันถัดไป</p>
       </div>
       <div class="flow-arrow"><iconify-icon icon="tabler:chevron-right"></iconify-icon></div>
-      <div class="flow-results">
-        <div class="flow-ep fail"><iconify-icon icon="tabler:x"></iconify-icon> Endpoint A <code>503</code></div>
-        <div class="flow-ep fail"><iconify-icon icon="tabler:x"></iconify-icon> Endpoint B <code>504</code></div>
-        <div class="flow-ep ok"><iconify-icon icon="tabler:check"></iconify-icon> Endpoint C <code>200</code></div>
+      <div class="flow-card">
+        <div class="flow-results">
+          <div class="flow-ep fail"><iconify-icon icon="tabler:x"></iconify-icon> Endpoint A <code>503</code></div>
+          <div class="flow-ep fail"><iconify-icon icon="tabler:x"></iconify-icon> Endpoint B <code>504</code></div>
+          <div class="flow-ep ok"><iconify-icon icon="tabler:check"></iconify-icon> Endpoint C <code>200</code></div>
+        </div>
       </div>
     </div>
-    <p class="flow-note">
-      <iconify-icon icon="tabler:info-circle"></iconify-icon>
-      แค่ตั้ง <code>ANTHROPIC_BASE_URL=http://127.0.0.1:8080</code>
-    </p>
   </div>
 </section>
 
 <!-- Features -->
 <section class="section" id="features">
   <div class="wrap">
-    <h2>Features</h2>
-    <p class="sub">ทุกอย่างที่ต้องการสำหรับ API proxy ที่เสถียร</p>
+    <h2 class="reveal">คุณสมบัติ</h2>
+    <p class="sub reveal d1">ทุกอย่างที่ต้องการสำหรับ API proxy ที่เสถียร</p>
     <div class="grid-2">
-      <div class="card">
+      <div class="card reveal d1">
         <span class="card-icon"><iconify-icon icon="tabler:refresh"></iconify-icon></span>
         <h3>Auto Failover</h3>
         <p>Endpoint พัง ลองอันถัดไปอัตโนมัติ ตาม priority ที่ตั้งไว้</p>
       </div>
-      <div class="card">
+      <div class="card reveal d2">
         <span class="card-icon"><iconify-icon icon="tabler:shield-check"></iconify-icon></span>
         <h3>Circuit Breaker</h3>
         <p>Endpoint พังซ้ำ หยุดส่งชั่วคราว ลองใหม่อัตโนมัติ</p>
       </div>
-      <div class="card">
+      <div class="card reveal d3">
         <span class="card-icon"><iconify-icon icon="tabler:brain"></iconify-icon></span>
         <h3>Smart Error Handling</h3>
         <p>วิเคราะห์ 429 อัตโนมัติ spend cap หยุด, concurrent รอลอง</p>
       </div>
-      <div class="card">
+      <div class="card reveal d4">
         <span class="card-icon"><iconify-icon icon="tabler:flame"></iconify-icon></span>
         <h3>Hot Reload</h3>
         <p>แก้ config แล้ว relay reload เอง ไม่ต้อง restart</p>
       </div>
-      <div class="card">
+      <div class="card reveal d5">
         <span class="card-icon"><iconify-icon icon="tabler:world"></iconify-icon></span>
         <h3>Multi-Provider</h3>
         <p>MaxPlus, DeepSeek, OpenRouter เพิ่มได้เองใน config</p>
       </div>
-      <div class="card">
+      <div class="card reveal d6">
         <span class="card-icon"><iconify-icon icon="tabler:plug"></iconify-icon></span>
         <h3>Dual Protocol</h3>
         <p>รองรับทั้ง Anthropic และ OpenAI API format</p>
@@ -122,11 +136,11 @@
 </section>
 
 <!-- Install -->
-<section class="section" id="install">
+<section class="section alt-bg" id="install">
   <div class="wrap">
-    <h2>เริ่มใช้งาน</h2>
-    <p class="sub">2 นาที — clone, build, run แค่นี้</p>
-    <pre><code># 1. Clone แล้ว build
+    <h2 class="reveal">เริ่มใช้งาน</h2>
+    <p class="sub reveal d1">3 ขั้นตอน — clone, build, run</p>
+    <pre class="reveal d2"><code># 1. Clone แล้ว build
 git clone https://github.com/botnick/maxplus-relay.git
 cd maxplus-relay
 go build -o maxplus-relay ./cmd/maxplus-relay
@@ -139,7 +153,7 @@ cp config.example.yaml config.yaml
 
 # 4. ชี้ app มาที่ relay (ใส่ใน settings.json)
 #    ANTHROPIC_BASE_URL=http://127.0.0.1:8080</code></pre>
-    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+    <div class="reveal d3" style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
       <a class="btn btn-primary btn-sm" href="./config.html"><iconify-icon icon="tabler:settings" class="ic"></iconify-icon> สร้าง Config</a>
       <a class="btn btn-ghost btn-sm" href="https://github.com/botnick/maxplus-relay"><iconify-icon icon="tabler:brand-github" class="ic"></iconify-icon> Source Code</a>
     </div>
@@ -147,54 +161,122 @@ cp config.example.yaml config.yaml
 </section>
 
 <!-- Compatible -->
-<section class="section">
+<section class="section" id="compatible">
   <div class="wrap">
-    <h2>ใช้ได้กับ</h2>
+    <h2 class="reveal">ใช้ได้กับ</h2>
+    <p class="sub reveal d1">ไม่ต้องแก้ code — แค่ชี้ <code>BASE_URL</code> มาที่ relay</p>
     <div class="compat">
-      <a class="compat-item" href="https://claude.com/product/claude-code" target="_blank">
+      <a class="compat-item reveal d1" href="https://claude.com/product/claude-code" target="_blank">
         <img src="https://www.google.com/s2/favicons?domain=claude.com&sz=64" alt="" class="compat-logo">
         <span>Claude Code</span>
       </a>
-      <a class="compat-item" href="https://opencode.ai/" target="_blank">
+      <a class="compat-item reveal d2" href="https://opencode.ai/" target="_blank">
         <img src="https://www.google.com/s2/favicons?domain=opencode.ai&sz=64" alt="" class="compat-logo">
         <span>opencode</span>
       </a>
-      <a class="compat-item" href="https://hermes-agent.nousresearch.com/docs/" target="_blank">
+      <a class="compat-item reveal d3" href="https://hermes-agent.nousresearch.com/docs/" target="_blank">
         <img src="https://www.google.com/s2/favicons?domain=nousresearch.com&sz=64" alt="" class="compat-logo">
         <span>Hermes Agent</span>
       </a>
-      <a class="compat-item" href="https://openclaw.ai/" target="_blank">
+      <a class="compat-item reveal d4" href="https://openclaw.ai/" target="_blank">
         <img src="https://www.google.com/s2/favicons?domain=openclaw.ai&sz=64" alt="" class="compat-logo">
         <span>OpenClaw</span>
       </a>
-      <a class="compat-item" href="https://developers.openai.com/codex/cli" target="_blank">
+      <a class="compat-item reveal d5" href="https://developers.openai.com/codex/cli" target="_blank">
         <img src="https://www.google.com/s2/favicons?domain=openai.com&sz=64" alt="" class="compat-logo">
         <span>Codex CLI</span>
       </a>
     </div>
-    <p class="compat-note">ไม่ต้องแก้ code — แค่ชี้ <code>BASE_URL</code> มาที่ relay</p>
+  </div>
+</section>
+
+<!-- Troubleshoot: MaxPlus install scripts -->
+<section class="section alt-bg" id="troubleshoot">
+  <div class="wrap">
+    <h2 class="reveal"><iconify-icon icon="tabler:tool"></iconify-icon> ใช้ MaxPlus อยู่แล้ว?</h2>
+    <p class="sub reveal d1">ถ้าเคยรัน install script ของ MaxPlus AI มาก่อน ต้องแก้ค่าเพิ่มเพื่อใช้ Relay</p>
+
+    <div class="cfg-card reveal d2">
+      <div class="cfg-head"><iconify-icon icon="tabler:alert-triangle"></iconify-icon> ปัญหา: แก้ settings.json แล้วยังจำค่าเก่า</div>
+      <div class="cfg-body" style="font-size:14px;line-height:1.7;color:var(--text-dim)">
+        Install script (<code>install.sh</code> / <code>install.ps1</code>) ตั้ง environment variables ไว้หลายที่ ทำให้แก้ <code>settings.json</code> อย่างเดียวไม่พอ:
+        <div style="margin:12px 0;display:grid;gap:6px">
+          <div class="err-row"><span class="err-code" style="min-width:auto;color:var(--accent)">Linux/Mac</span><span class="err-desc">ตั้ง <code>ANTHROPIC_BASE_URL</code> + <code>ANTHROPIC_API_KEY</code> ใน <code>~/.zshrc</code>, <code>~/.bash_profile</code>, <code>~/.bashrc</code></span></div>
+          <div class="err-row"><span class="err-code" style="min-width:auto;color:var(--accent)">Windows</span><span class="err-desc">ตั้ง env vars ใน <b>Windows Registry</b> (User scope) — ค่ายังอยู่แม้ปิด terminal</span></div>
+          <div class="err-row"><span class="err-code" style="min-width:auto;color:var(--accent)">ไฟล์อื่น</span><span class="err-desc"><code>~/.claude.json</code>, <code>~/.claude/settings.json</code>, <code>~/.claude/.credentials.json</code> (ลบ), <code>~/.claude/auth.json</code> (ลบ)</span></div>
+        </div>
+        <b style="color:var(--text)">ค่า env var มี priority สูงกว่า settings.json</b> — ต้องแก้ที่ env var ด้วย
+      </div>
+    </div>
+
+    <div class="cfg-card reveal d3">
+      <div class="cfg-head"><iconify-icon icon="tabler:toggle-right"></iconify-icon> วิธีเปิดใช้ Relay (ชี้ BASE_URL ไปที่ Relay)</div>
+      <div class="cfg-body">
+        <div style="margin-bottom:12px"><b style="color:var(--text)">Linux / Mac</b> — แก้ shell RC file (<code>~/.zshrc</code> หรือ <code>~/.bashrc</code>):</div>
+        <pre style="margin-bottom:16px"><code># หา ANTHROPIC_BASE_URL แล้วเปลี่ยนเป็น:
+export ANTHROPIC_BASE_URL="http://127.0.0.1:8080"
+# แล้ว reload:
+source ~/.zshrc  # หรือ source ~/.bashrc</code></pre>
+        <div style="margin-bottom:12px"><b style="color:var(--text)">Windows</b> — PowerShell (Admin):</div>
+        <pre><code># ตั้ง env var ถาวร (User scope)
+[Environment]::SetEnvironmentVariable("ANTHROPIC_BASE_URL", "http://127.0.0.1:8080", "User")
+# ปิดแล้วเปิด terminal ใหม่</code></pre>
+      </div>
+    </div>
+
+    <div class="cfg-card reveal d4">
+      <div class="cfg-head"><iconify-icon icon="tabler:toggle-left"></iconify-icon> วิธีปิด Relay (กลับไปใช้ MaxPlus ตรง)</div>
+      <div class="cfg-body">
+        <div style="margin-bottom:12px"><b style="color:var(--text)">Linux / Mac</b>:</div>
+        <pre style="margin-bottom:16px"><code># เปลี่ยน ANTHROPIC_BASE_URL กลับ:
+export ANTHROPIC_BASE_URL="https://api.maxplus-ai.cc"
+source ~/.zshrc</code></pre>
+        <div style="margin-bottom:12px"><b style="color:var(--text)">Windows</b>:</div>
+        <pre><code>[Environment]::SetEnvironmentVariable("ANTHROPIC_BASE_URL", "https://api.maxplus-ai.cc", "User")</code></pre>
+      </div>
+    </div>
+
+    <div class="cfg-card reveal d5">
+      <div class="cfg-head"><iconify-icon icon="tabler:refresh"></iconify-icon> รีเซ็ตกลับ default (ลบ MaxPlus ออกทั้งหมด)</div>
+      <div class="cfg-body">
+        <div style="margin-bottom:12px"><b style="color:var(--text)">Linux / Mac</b>:</div>
+        <pre style="margin-bottom:16px"><code># ลบ env vars จาก ~/.zshrc หรือ ~/.bashrc:
+# ลบบรรทัดที่มี MAXPLUS_API_KEY, ANTHROPIC_BASE_URL, ANTHROPIC_API_KEY
+# แล้ว:
+source ~/.zshrc
+# ลบไฟล์ config:
+rm -f ~/.claude/.credentials.json ~/.claude/auth.json</code></pre>
+        <div style="margin-bottom:12px"><b style="color:var(--text)">Windows</b>:</div>
+        <pre><code># ลบ env vars:
+[Environment]::SetEnvironmentVariable("MAXPLUS_API_KEY", $null, "User")
+[Environment]::SetEnvironmentVariable("ANTHROPIC_BASE_URL", $null, "User")
+[Environment]::SetEnvironmentVariable("ANTHROPIC_API_KEY", $null, "User")
+[Environment]::SetEnvironmentVariable("ANTHROPIC_AUTH_TOKEN", $null, "User")</code></pre>
+      </div>
+    </div>
+
   </div>
 </section>
 
 <!-- Errors -->
 <section class="section" id="errors">
   <div class="wrap">
-    <h2>Error Handling</h2>
-    <p class="sub">Relay วิเคราะห์ error อัตโนมัติ แบ่ง 3 กลุ่ม</p>
+    <h2 class="reveal">จัดการข้อผิดพลาด</h2>
+    <p class="sub reveal d1">Relay วิเคราะห์ error อัตโนมัติ แบ่ง 3 กลุ่ม</p>
 
-    <div class="err-group">
+    <div class="err-group reveal d2">
       <div class="err-group-head no"><iconify-icon icon="tabler:hand-stop"></iconify-icon> หยุดทันที — retry ไปก็ fail เหมือนกัน</div>
       <div class="err-row"><span class="err-code">401</span><span class="err-desc">Key ผิดหรือหมดอายุ</span></div>
       <div class="err-row"><span class="err-code">402</span><span class="err-desc">เครดิตหมด</span></div>
       <div class="err-row"><span class="err-code">429</span><span class="err-desc">Spend cap ถึง limit</span></div>
     </div>
 
-    <div class="err-group">
+    <div class="err-group reveal d3">
       <div class="err-group-head wait"><iconify-icon icon="tabler:clock-pause"></iconify-icon> รอแล้วลองใหม่ — อาจจะหายเอง</div>
       <div class="err-row"><span class="err-code">429</span><span class="err-desc">Concurrent stream เต็ม — รอ 1 วินาที ลอง endpoint เดิม</span></div>
     </div>
 
-    <div class="err-group">
+    <div class="err-group reveal d4">
       <div class="err-group-head yes"><iconify-icon icon="tabler:refresh"></iconify-icon> ลอง endpoint ถัดไป — server มีปัญหา</div>
       <div class="err-row"><span class="err-code">429</span><span class="err-desc">Rate limit ทั่วไป</span></div>
       <div class="err-row"><span class="err-code">503</span><span class="err-desc">Server down / maintenance</span></div>
@@ -204,15 +286,32 @@ cp config.example.yaml config.yaml
 </section>
 
 <footer class="footer">
-  <p>MaxPlus Relay · MIT Licensed · <a href="https://github.com/botnick/maxplus-relay">GitHub</a></p>
-  <p>Built with Go · Single binary · Zero dependencies</p>
+  <p>MaxPlus Relay &middot; MIT Licensed &middot; <a href="https://github.com/botnick/maxplus-relay">GitHub</a></p>
+  <p>สร้างด้วย Go &middot; Single binary &middot; Zero dependencies</p>
 </footer>
 
 <script>
-const t=document.getElementById('theme-toggle'),h=document.documentElement;
-const s=localStorage.getItem('theme');if(s)h.className=s;
-if(t)t.onclick=()=>{h.classList.toggle('dark');h.classList.toggle('light');
-localStorage.setItem('theme',h.classList.contains('light')?'light':'dark');};
+// Theme toggle
+const t = document.getElementById('theme-toggle');
+const h = document.documentElement;
+const stored = localStorage.getItem('theme');
+if (stored) h.className = stored;
+if (t) t.onclick = () => {
+  h.classList.toggle('dark');
+  h.classList.toggle('light');
+  localStorage.setItem('theme', h.classList.contains('light') ? 'light' : 'dark');
+};
+
+// IntersectionObserver scroll reveal
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('vis');
+      io.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 </script>
 </body>
 </html>
