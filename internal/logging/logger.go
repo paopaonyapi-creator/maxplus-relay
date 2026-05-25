@@ -3,6 +3,10 @@ package logging
 import (
 	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sync"
 	"time"
 
 	"github.com/maxplus/relay/internal/config"
@@ -21,15 +25,53 @@ const (
 )
 
 type Logger struct {
-	level  string
-	format string
+	mu       sync.Mutex
+	level    string
+	format   string
+	filePath string
 }
 
 func New(cfg config.LoggingConfig) *Logger {
 	return &Logger{
-		level:  cfg.Level,
-		format: cfg.Format,
+		level:    cfg.Level,
+		format:   cfg.Format,
+		filePath: cfg.File,
 	}
+}
+
+func (l *Logger) Reload(cfg config.LoggingConfig) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.level = cfg.Level
+	l.format = cfg.Format
+	l.filePath = cfg.File
+}
+
+var ansiRegex = regexp.MustCompile(`\x1b\[[0-9;]*[a-zA-Z]`)
+
+func stripANSI(str string) string {
+	return ansiRegex.ReplaceAllString(str, "")
+}
+
+func (l *Logger) writeToFile(str string) {
+	l.mu.Lock()
+	path := l.filePath
+	l.mu.Unlock()
+
+	if path == "" {
+		return
+	}
+
+	dir := filepath.Dir(path)
+	_ = os.MkdirAll(dir, 0755)
+
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+
+	_, _ = f.WriteString(stripANSI(str) + "\n")
 }
 
 func (l *Logger) timestamp() string {
@@ -41,22 +83,26 @@ func (l *Logger) Request(reqID, method, path, model string, streaming bool) {
 	if streaming {
 		streamStr = "  stream=true"
 	}
-	fmt.Printf("%s %s← REQ%s  %s%s%s  %s %s  %s%s%s%s\n",
+	str := fmt.Sprintf("%s %s← REQ%s  %s%s%s  %s %s  %s%s%s%s",
 		l.timestamp(),
 		colorCyan, colorReset,
 		colorDim, reqID, colorReset,
 		method, path,
 		colorMagenta+colorBold, model, colorReset,
 		streamStr)
+	fmt.Println(str)
+	l.writeToFile(str)
 }
 
 func (l *Logger) Try(reqID, endpointID string, attempt, maxAttempts int) {
-	fmt.Printf("%s %s  TRY%s  %s%s%s  %s%s%s (attempt %d/%d)\n",
+	str := fmt.Sprintf("%s %s  TRY%s  %s%s%s  %s%s%s (attempt %d/%d)",
 		l.timestamp(),
 		colorDim, colorReset,
 		colorDim, reqID, colorReset,
 		colorBlue, endpointID, colorReset,
 		attempt, maxAttempts)
+	fmt.Println(str)
+	l.writeToFile(str)
 }
 
 func (l *Logger) Success(reqID, endpointID string, status int, latency time.Duration, streamed bool) {
@@ -64,7 +110,7 @@ func (l *Logger) Success(reqID, endpointID string, status int, latency time.Dura
 	if streamed {
 		streamStr = " streamed"
 	}
-	fmt.Printf("%s %s→ RES%s  %s%s%s  %s%s%s: %s%d %s%s (%s)%s\n",
+	str := fmt.Sprintf("%s %s→ RES%s  %s%s%s  %s%s%s: %s%d %s%s (%s)%s",
 		l.timestamp(),
 		colorGreen, colorReset,
 		colorDim, reqID, colorReset,
@@ -72,6 +118,8 @@ func (l *Logger) Success(reqID, endpointID string, status int, latency time.Dura
 		colorGreen, status, http.StatusText(status), colorReset,
 		formatLatency(latency),
 		streamStr)
+	fmt.Println(str)
+	l.writeToFile(str)
 }
 
 func (l *Logger) Failure(reqID, endpointID string, status int, err error, latency time.Duration) {
@@ -87,43 +135,55 @@ func (l *Logger) Failure(reqID, endpointID string, status int, err error, latenc
 	if latency > 0 {
 		latStr = fmt.Sprintf(" (%s)", formatLatency(latency))
 	}
-	fmt.Printf("%s %s  FAIL%s %s%s%s  %s%s%s: %s%s%s%s%s\n",
+	str := fmt.Sprintf("%s %s  FAIL%s %s%s%s  %s%s%s: %s%s%s%s%s",
 		l.timestamp(),
 		colorRed, colorReset,
 		colorDim, reqID, colorReset,
 		colorBlue, epStr, colorReset,
 		colorRed, statusStr, err, colorReset,
 		latStr)
+	fmt.Println(str)
+	l.writeToFile(str)
 }
 
 func (l *Logger) Fallback(reqID, fromModel, toModel string) {
-	fmt.Printf("%s %s  FALL%s %s%s%s  %s%s%s → %s%s%s\n",
+	str := fmt.Sprintf("%s %s  FALL%s %s%s%s  %s%s%s → %s%s%s",
 		l.timestamp(),
 		colorYellow, colorReset,
 		colorDim, reqID, colorReset,
 		colorMagenta, fromModel, colorReset,
 		colorMagenta+colorBold, toModel, colorReset)
+	fmt.Println(str)
+	l.writeToFile(str)
 }
 
 func (l *Logger) Skip(reqID, endpointID, reason string) {
-	fmt.Printf("%s %s SKIP%s %s%s%s  %s%s%s: %s\n",
+	str := fmt.Sprintf("%s %s SKIP%s %s%s%s  %s%s%s: %s",
 		l.timestamp(),
 		colorDim, colorReset,
 		colorDim, reqID, colorReset,
 		colorBlue, endpointID, colorReset,
 		reason)
+	fmt.Println(str)
+	l.writeToFile(str)
 }
 
 func (l *Logger) Info(format string, args ...any) {
-	fmt.Printf("%s %sINFO%s  %s\n", l.timestamp(), colorCyan, colorReset, fmt.Sprintf(format, args...))
+	str := fmt.Sprintf("%s %sINFO%s  %s", l.timestamp(), colorCyan, colorReset, fmt.Sprintf(format, args...))
+	fmt.Println(str)
+	l.writeToFile(str)
 }
 
 func (l *Logger) Warn(format string, args ...any) {
-	fmt.Printf("%s %sWARN%s  %s\n", l.timestamp(), colorYellow, colorReset, fmt.Sprintf(format, args...))
+	str := fmt.Sprintf("%s %sWARN%s  %s", l.timestamp(), colorYellow, colorReset, fmt.Sprintf(format, args...))
+	fmt.Println(str)
+	l.writeToFile(str)
 }
 
 func (l *Logger) Error(format string, args ...any) {
-	fmt.Printf("%s %sERR %s  %s\n", l.timestamp(), colorRed, colorReset, fmt.Sprintf(format, args...))
+	str := fmt.Sprintf("%s %sERR %s  %s", l.timestamp(), colorRed, colorReset, fmt.Sprintf(format, args...))
+	fmt.Println(str)
+	l.writeToFile(str)
 }
 
 func formatLatency(d time.Duration) string {
@@ -138,7 +198,11 @@ func formatLatency(d time.Duration) string {
 
 func (l *Logger) Debug(format string, args ...any) {
 	if l.level == "debug" {
-		fmt.Printf("%s %sDEBG%s  %s\n", l.timestamp(), colorDim, colorReset, fmt.Sprintf(format, args...))
+		str := fmt.Sprintf("%s %sDEBG%s  %s", l.timestamp(), colorDim, colorReset, fmt.Sprintf(format, args...))
+		fmt.Println(str)
+		l.writeToFile(str)
 	}
 }
+
+
 

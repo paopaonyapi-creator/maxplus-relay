@@ -26,6 +26,8 @@ type ServerConfig struct {
 	WriteTimeout     time.Duration `yaml:"write_timeout"`
 	IdleTimeout      time.Duration `yaml:"idle_timeout"`
 	GracefulShutdown time.Duration `yaml:"graceful_shutdown"`
+	Username         string        `yaml:"username"`
+	Password         string        `yaml:"password"`
 }
 
 type EndpointConfig struct {
@@ -69,6 +71,7 @@ type LoggingConfig struct {
 	Format          string `yaml:"format"`
 	ShowHeaders     bool   `yaml:"show_headers"`
 	ShowBodyPreview int    `yaml:"show_body_preview"`
+	File            string `yaml:"file"`
 }
 
 func Load(path string) (*Config, error) {

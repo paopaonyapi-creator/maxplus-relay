@@ -53,7 +53,7 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
-	ui := webui.NewHandler(bus, pool)
+	ui := webui.NewHandler(bus, pool, cfg.Server.Username, cfg.Server.Password)
 	ui.Register(mux)
 
 	var h http.Handler = handler
@@ -77,6 +77,7 @@ func main() {
 		newPool := endpoint.NewPool(newCfg.Endpoints, newCfg.CircuitBreaker)
 		newRouter := router.New(newCfg, newPool)
 		handler.Reload(newRouter, newPool, newCfg)
+		logger.Reload(newCfg.Logging)
 		if checker != nil {
 			checker.SetPool(newPool)
 		}

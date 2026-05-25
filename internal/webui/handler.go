@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
+	"strings"
 	"sync/atomic"
 
 	"github.com/maxplus/relay/internal/endpoint"
@@ -11,12 +13,14 @@ import (
 )
 
 type Handler struct {
-	bus  *events.Bus
-	pool atomic.Pointer[endpoint.Pool]
+	bus      *events.Bus
+	pool     atomic.Pointer[endpoint.Pool]
+	username string
+	password string
 }
 
-func NewHandler(bus *events.Bus, pool *endpoint.Pool) *Handler {
-	h := &Handler{bus: bus}
+func NewHandler(bus *events.Bus, pool *endpoint.Pool, username, password string) *Handler {
+	h := &Handler{bus: bus, username: username, password: password}
 	h.pool.Store(pool)
 	return h
 }
@@ -25,16 +29,34 @@ func (h *Handler) SetPool(pool *endpoint.Pool) {
 	h.pool.Store(pool)
 }
 
+func (h *Handler) authWrapper(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if h.username == "" && h.password == "" {
+			next(w, r)
+			return
+		}
+		user, pass, ok := r.BasicAuth()
+		if !ok || user != h.username || pass != h.password {
+			w.Header().Set("WWW-Authenticate", `Basic realm="MaxPlus Relay Dashboard"`)
+			http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			return
+		}
+		next(w, r)
+	}
+}
+
 func (h *Handler) Register(mux *http.ServeMux) {
-	mux.HandleFunc("/ui", h.serveDashboard)
-	mux.HandleFunc("/ui/events", h.serveSSE)
-	mux.HandleFunc("/ui/stats", h.serveStats)
-	mux.HandleFunc("/ui/health", h.serveHealth)
+	mux.HandleFunc("/ui", h.authWrapper(h.serveDashboard))
+	mux.HandleFunc("/ui/events", h.authWrapper(h.serveSSE))
+	mux.HandleFunc("/ui/stats", h.authWrapper(h.serveStats))
+	mux.HandleFunc("/ui/health", h.authWrapper(h.serveHealth))
 }
 
 func (h *Handler) serveDashboard(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte(dashboardHTML))
+	apiKey := os.Getenv("ANTHROPIC_API_KEY")
+	html := strings.Replace(dashboardHTML, "{{API_KEY}}", apiKey, -1)
+	w.Write([]byte(html))
 }
 
 func (h *Handler) serveSSE(w http.ResponseWriter, r *http.Request) {

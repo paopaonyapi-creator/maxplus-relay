@@ -246,6 +246,12 @@ func setHeaders(dst, src *http.Request, ep *endpoint.Endpoint, openai bool) {
 		} else if v := src.Header.Get("Authorization"); v != "" {
 			dst.Header.Set("Authorization", v)
 		}
+		if xk := src.Header.Get("x-api-key"); xk != "" {
+			dst.Header.Set("x-api-key", xk)
+		} else if auth := src.Header.Get("Authorization"); auth != "" {
+			token := strings.TrimPrefix(auth, "Bearer ")
+			dst.Header.Set("x-api-key", token)
+		}
 	} else {
 		key := ep.APIKey
 		if key == "" {
