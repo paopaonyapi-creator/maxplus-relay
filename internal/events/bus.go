@@ -16,6 +16,25 @@ const (
 	EventHealthChange
 )
 
+func (t EventType) String() string {
+	switch t {
+	case EventRequest:
+		return "request"
+	case EventSuccess:
+		return "success"
+	case EventFailure:
+		return "failure"
+	case EventFallback:
+		return "fallback"
+	case EventSkip:
+		return "skip"
+	case EventHealthChange:
+		return "health_change"
+	default:
+		return "unknown"
+	}
+}
+
 type Event struct {
 	Type       EventType `json:"type"`
 	Time       time.Time `json:"time"`
@@ -48,10 +67,11 @@ type Stats struct {
 	TotalLatency   int64         `json:"-"`
 	LatencyCount   int64         `json:"-"`
 	AvgLatencyMs   int64         `json:"avg_latency_ms"`
-	ActiveStreams   int64         `json:"active_streams"`
+	ActiveStreams  int64         `json:"active_streams"`
 	Uptime         time.Duration `json:"-"`
 	StartTime      time.Time     `json:"-"`
 	UptimeSeconds  int64         `json:"uptime_seconds"`
+	EventBreakdown map[string]int64 `json:"event_breakdown"`
 }
 
 func NewBus(ringSize int) *Bus {
@@ -84,6 +104,10 @@ func (b *Bus) Emit(e Event) {
 	case EventFailure:
 		b.stats.TotalFailures++
 	}
+	if b.stats.EventBreakdown == nil {
+		b.stats.EventBreakdown = make(map[string]int64)
+	}
+	b.stats.EventBreakdown[e.Type.String()]++
 
 	subs := make([]chan Event, 0, len(b.subscribers))
 	for _, ch := range b.subscribers {

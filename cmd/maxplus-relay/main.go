@@ -60,6 +60,9 @@ func main() {
 	h = metrics.Middleware(h)
 	h = middleware.RequestID(h)
 	h = middleware.Recovery(h)
+	if cfg.Server.Username != "" || cfg.Server.Password != "" {
+		h = middleware.BasicAuth(h, cfg.Server.Username, cfg.Server.Password)
+	}
 	mux.Handle("/", h)
 
 	logger.Banner(cfg.Server.Listen, pool.Count(), pool.HealthyCount(),

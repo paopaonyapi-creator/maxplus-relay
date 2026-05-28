@@ -2,3 +2,59 @@
 21:18:19 INFO  server starting on 127.0.0.1:8080
 21:35:58 INFO  dashboard: http://127.0.0.1:8080/ui
 21:35:58 INFO  server starting on 127.0.0.1:8080
+18:29:32 INFO  dashboard: http://127.0.0.1:8080/ui
+18:29:32 INFO  server starting on 127.0.0.1:8080
+18:29:32 ERR   server error: listen tcp 127.0.0.1:8080: bind: Only one usage of each socket address (protocol/network address/port) is normally permitted.
+18:29:56 INFO  dashboard: http://127.0.0.1:8080/ui
+18:29:56 INFO  server starting on 127.0.0.1:8080
+18:33:54 ← REQ  000003  POST /v1/messages  claude-opus-4-7  stream=true
+18:33:54   TRY  000003  main (attempt 1/3)
+18:33:54   FAIL 000003  main: 401 non-retryable: 401 (49ms)
+18:34:18 ← REQ  000004  POST /v1/messages  claude-opus-4-7  stream=true
+18:34:18   TRY  000004  main (attempt 1/3)
+18:34:18   FAIL 000004  main: 401 non-retryable: 401 (42ms)
+18:35:56 INFO  config changed, reloading...
+18:35:56 INFO  reload OK: 3 endpoints, 10 groups, 11 aliases
+18:35:56 INFO  reload OK
+18:36:15 ← REQ  000005  POST /v1/messages  claude-opus-4-7
+18:36:15   TRY  000005  main (attempt 1/3)
+18:36:22 → RES  000005  main: 200 OK (7.0s)
+18:37:30 ← REQ  000007  POST /v1/messages  claude-opus-4-7  stream=true
+18:37:30   TRY  000007  main (attempt 1/3)
+18:37:37 → RES  000007  main: 200 OK (3.9s) streamed
+18:38:11 ← REQ  000008  POST /v1/messages  claude-opus-4-7  stream=true
+18:38:11   TRY  000008  main (attempt 1/3)
+18:38:28 → RES  000008  main: 200 OK (5.9s) streamed
+18:38:40 ← REQ  000009  POST /v1/messages  claude-opus-4-7  stream=true
+18:38:40   TRY  000009  main (attempt 1/3)
+18:38:54 → RES  000009  main: 200 OK (8.9s) streamed
+18:40:18 INFO  dashboard: http://127.0.0.1:8080/ui
+18:40:18 INFO  server starting on 127.0.0.1:8080
+18:41:20 INFO  dashboard: http://127.0.0.1:8080/ui
+18:41:20 INFO  server starting on 127.0.0.1:8080
+18:53:57 INFO  dashboard: http://127.0.0.1:8080/ui
+18:53:57 INFO  server starting on 127.0.0.1:8080
+18:56:08 INFO  dashboard: http://127.0.0.1:8080/ui
+18:56:08 INFO  server starting on 127.0.0.1:8080
+18:57:56 INFO  dashboard: http://127.0.0.1:8080/ui
+18:57:56 INFO  server starting on 127.0.0.1:8080
+19:02:47 INFO  dashboard: http://127.0.0.1:8080/ui
+19:02:47 INFO  server starting on 127.0.0.1:8080
+19:16:58 INFO  dashboard: http://127.0.0.1:8080/ui
+19:16:58 INFO  server starting on 127.0.0.1:8080
+19:48:08 INFO  dashboard: http://127.0.0.1:8080/ui
+19:48:08 INFO  server starting on 127.0.0.1:8080
+08:02:35 INFO  dashboard: http://127.0.0.1:8080/ui
+08:02:35 INFO  server starting on 127.0.0.1:8080
+08:11:02 INFO  dashboard: http://127.0.0.1:8080/ui
+08:11:02 INFO  server starting on 127.0.0.1:8080
+08:26:14 INFO  dashboard: http://127.0.0.1:8080/ui
+08:26:14 INFO  server starting on 127.0.0.1:8080
+08:29:37 INFO  dashboard: http://127.0.0.1:8080/ui
+08:29:37 INFO  server starting on 127.0.0.1:8080
+09:47:02 INFO  dashboard: http://127.0.0.1:8080/ui
+09:47:02 INFO  server starting on 127.0.0.1:8080
+10:57:44 INFO  dashboard: http://127.0.0.1:8080/ui
+10:57:44 INFO  server starting on 127.0.0.1:8080
+11:20:15 INFO  dashboard: http://127.0.0.1:8080/ui
+11:20:15 INFO  server starting on 127.0.0.1:8080

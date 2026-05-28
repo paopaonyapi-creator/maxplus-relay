@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"sort"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -117,6 +118,7 @@ func (h *Handler) handleAPIRequest(w http.ResponseWriter, r *http.Request, isOpe
 }
 
 func (h *Handler) failoverLoop(w http.ResponseWriter, r *http.Request, reqID string, body []byte, model string, candidates []endpoint.Candidate, isOpenAI, streaming bool, fc config.FailoverConfig) {
+	simulatedOutages := r.Header.Get("X-Simulate-Outage")
 	attempt := 0
 	for _, c := range candidates {
 		if attempt >= fc.MaxRetries {
@@ -124,6 +126,11 @@ func (h *Handler) failoverLoop(w http.ResponseWriter, r *http.Request, reqID str
 		}
 		if !c.Endpoint.Breaker().Allow() {
 			h.logger.Skip(reqID, c.Endpoint.ID, "circuit open")
+			continue
+		}
+		if simulatedOutages != "" && strings.Contains(simulatedOutages, c.Endpoint.ID) {
+			h.logger.Skip(reqID, c.Endpoint.ID, "simulated outage (sandbox)")
+			h.bus.Emit(events.Event{Type: events.EventSkip, RequestID: reqID, Endpoint: c.Endpoint.ID, Message: "simulated outage (sandbox)"})
 			continue
 		}
 		attempt++
@@ -295,22 +302,15 @@ func (h *Handler) pipe(w http.ResponseWriter, resp *http.Response, streaming boo
 	}
 }
 
-// --- passthrough + models ---
-
-func (h *Handler) proxyPassthrough(w http.ResponseWriter, r *http.Request) {
-	eps := h.Pool().All()
-	if len(eps) == 0 {
-		h.errorJSON(w, http.StatusBadGateway, "no endpoints", false)
-		return
-	}
-	url := eps[0].BaseURL + r.URL.Path
+func (h *Handler) proxyViaEndpoint(w http.ResponseWriter, r *http.Request, ep *endpoint.Endpoint) bool {
+	url := ep.BaseURL + r.URL.Path
 	if r.URL.RawQuery != "" {
 		url += "?" + r.URL.RawQuery
 	}
 	req, err := http.NewRequestWithContext(r.Context(), r.Method, url, r.Body)
 	if err != nil {
-		h.errorJSON(w, http.StatusBadGateway, err.Error(), false)
-		return
+		h.logger.Failure("", ep.ID, 0, err, 0)
+		return false
 	}
 	for k, vv := range r.Header {
 		for _, v := range vv {
@@ -319,10 +319,78 @@ func (h *Handler) proxyPassthrough(w http.ResponseWriter, r *http.Request) {
 	}
 	resp, err := h.httpClient.Do(req)
 	if err != nil {
-		h.errorJSON(w, http.StatusBadGateway, err.Error(), false)
-		return
+		h.logger.Failure("", ep.ID, 0, err, 0)
+		return false
 	}
 	h.pipe(w, resp, false)
+	return true
+}
+
+func (h *Handler) proxyModelsViaEndpoint(w http.ResponseWriter, r *http.Request, ep *endpoint.Endpoint) bool {
+	url := ep.BaseURL + r.URL.Path
+	if r.URL.RawQuery != "" {
+		url += "?" + r.URL.RawQuery
+	}
+	req, err := http.NewRequestWithContext(r.Context(), "GET", url, nil)
+	if err != nil {
+		return false
+	}
+	for k, vv := range r.Header {
+		if strings.EqualFold(k, "Authorization") {
+			continue
+		}
+		for _, v := range vv {
+			req.Header.Add(k, v)
+		}
+	}
+
+	key := ep.APIKey
+	if key != "" {
+		if ep.Format == "openai" {
+			req.Header.Set("Authorization", "Bearer "+key)
+		} else {
+			req.Header.Set("x-api-key", key)
+		}
+	} else {
+		if xk := r.Header.Get("x-api-key"); xk != "" {
+			req.Header.Set("x-api-key", xk)
+		}
+	}
+
+	resp, err := h.httpClient.Do(req)
+	if err != nil {
+		return false
+	}
+	h.pipe(w, resp, false)
+	return true
+}
+
+// --- passthrough + models ---
+
+func (h *Handler) proxyPassthrough(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet && (r.URL.Path == "/" || r.URL.Path == "") {
+		http.Redirect(w, r, "/ui", http.StatusTemporaryRedirect)
+		return
+	}
+
+	eps := h.Pool().All()
+	if len(eps) == 0 {
+		h.errorJSON(w, http.StatusBadGateway, "no endpoints", false)
+		return
+	}
+
+	sorted := append([]*endpoint.Endpoint(nil), eps...)
+	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].Weight > sorted[j].Weight })
+	for _, ep := range sorted {
+		if ep == nil || !ep.IsAvailable() {
+			continue
+		}
+		if h.proxyViaEndpoint(w, r, ep) {
+			return
+		}
+	}
+
+	h.errorJSON(w, http.StatusBadGateway, "no available passthrough endpoints", false)
 }
 
 func (h *Handler) handleModels(w http.ResponseWriter, r *http.Request) {
@@ -331,31 +399,26 @@ func (h *Handler) handleModels(w http.ResponseWriter, r *http.Request) {
 		h.localModels(w)
 		return
 	}
-	url := eps[0].BaseURL + r.URL.Path
-	if r.URL.RawQuery != "" {
-		url += "?" + r.URL.RawQuery
-	}
-	req, err := http.NewRequestWithContext(r.Context(), "GET", url, nil)
-	if err != nil {
-		h.localModels(w)
-		return
-	}
-	for k, vv := range r.Header {
-		for _, v := range vv {
-			req.Header.Add(k, v)
+
+	for _, ep := range eps {
+		if ep == nil || !ep.IsAvailable() {
+			continue
+		}
+		if h.proxyModelsViaEndpoint(w, r, ep) {
+			return
 		}
 	}
-	resp, err := h.httpClient.Do(req)
-	if err != nil {
-		h.localModels(w)
-		return
-	}
-	h.pipe(w, resp, false)
+
+	h.localModels(w)
 }
 
 func (h *Handler) localModels(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]any{"object": "list", "data": h.state.Load().router.ListModels()})
+	models := h.state.Load().router.ListModels()
+	sort.SliceStable(models, func(i, j int) bool {
+		return models[i]["id"].(string) < models[j]["id"].(string)
+	})
+	json.NewEncoder(w).Encode(map[string]any{"object": "list", "data": models})
 }
 
 // --- helpers ---
