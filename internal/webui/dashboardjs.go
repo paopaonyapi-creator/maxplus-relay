@@ -1655,6 +1655,26 @@ window.populatePlaygroundModels = function() {
   }
   
   select.innerHTML = options.map(o => '<option value="' + esc(o.val) + '">' + esc(o.label) + '</option>').join('');
+
+  // Populate specific endpoints list for forced routing
+  const epSelect = document.getElementById('play-force-ep');
+  if (epSelect) {
+    const epOptions = eps.map(e => '<option value="' + esc(e.n) + '">' + esc(e.n) + ' (' + esc(e.u) + ')</option>').join('');
+    epSelect.innerHTML = epOptions || '<option value="">ไม่มีคู่สาย</option>';
+  }
+};
+
+window.togglePlaygroundRoutingFields = function() {
+  const mode = document.getElementById('play-routing-mode').value;
+  const epRow = document.getElementById('play-force-ep-row');
+  const customRow = document.getElementById('play-custom-row');
+  
+  if (epRow) epRow.style.display = (mode === 'endpoint') ? 'block' : 'none';
+  if (customRow) customRow.style.display = (mode === 'custom') ? 'block' : 'none';
+  
+  if (window.playAudioSynth) {
+    window.playAudioSynth('spark');
+  }
 };
 
 window.togglePlaygroundTraceView = function() {
@@ -1698,7 +1718,11 @@ window.runPlaygroundRequest = async function() {
   stepsContainer.innerHTML = '<div style="color:var(--dim); font-size:11px; text-align:center;"><iconify-icon icon="tabler:loader" class="spin" style="margin-right:4px; vertical-align:middle;"></iconify-icon> รอคำขอเปิดท่อ...</div>';
   traceBox.classList.remove('collapsed');
   
-  const isAnthropic = playModel.includes('claude') || playModel.includes('opus') || playModel.includes('sonnet') || playModel.includes('haiku');
+  const routingMode = document.getElementById('play-routing-mode').value;
+  const customFmt = document.getElementById('play-custom-fmt').value;
+  
+  const isAnthropic = (routingMode === 'custom' && customFmt === 'anthropic') || 
+                      (routingMode !== 'custom' && (playModel.includes('claude') || playModel.includes('opus') || playModel.includes('sonnet') || playModel.includes('haiku')));
   const endpointUrl = isAnthropic ? '/v1/messages' : '/v1/chat/completions';
   
   const headers = { 'Content-Type': 'application/json' };
@@ -1713,6 +1737,30 @@ window.runPlaygroundRequest = async function() {
   // Custom sandbox simulated outages header passed to back-end
   if (simulatedOutages.length > 0) {
     headers['X-Simulate-Outage'] = simulatedOutages.join(',');
+  }
+
+  // Force specific relay endpoint or dynamic custom base URL
+  if (routingMode === 'endpoint') {
+    const forceEp = document.getElementById('play-force-ep').value;
+    if (forceEp) {
+      headers['X-Force-Endpoint'] = forceEp;
+    }
+  } else if (routingMode === 'custom') {
+    const customUrl = document.getElementById('play-custom-url').value.trim();
+    const customKey = document.getElementById('play-custom-key').value.trim();
+    
+    if (!customUrl) {
+      alert('กรุณากรอก Base URL ปลายทางสำหรับยิง API อิสระ');
+      btn.disabled = false;
+      btn.innerHTML = origHTML;
+      return;
+    }
+    
+    headers['X-Custom-Base-URL'] = customUrl;
+    if (customKey) {
+      headers['X-Custom-API-Key'] = customKey;
+    }
+    headers['X-Custom-Format'] = customFmt;
   }
   
   const payload = {

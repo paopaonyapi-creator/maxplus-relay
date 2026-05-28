@@ -227,6 +227,40 @@ const dashboardHTML = `<!DOCTYPE html>
       
       <div class="playground-grid">
         <div class="play-form">
+          <div class="form-group" style="margin-bottom:12px;">
+            <label>เส้นทางการส่งสัญญาณ (Target Routing Mode)</label>
+            <select id="play-routing-mode" class="play-input" onchange="togglePlaygroundRoutingFields()">
+              <option value="pool" selected>🌐 อัจฉริยะแบบกลุ่ม (Failover Pool - Default)</option>
+              <option value="endpoint">🔌 คู่สายเดี่ยวในระบบ (Specific Endpoint)</option>
+              <option value="custom">🧪 คู่สายอิสระภายนอก (Custom Sandbox URL)</option>
+            </select>
+          </div>
+          
+          <div id="play-force-ep-row" class="form-group" style="display:none; margin-bottom:12px;">
+            <label>เลือกคู่สายเดี่ยวที่ต้องการเจาะจง (Target Specific Endpoint)</label>
+            <select id="play-force-ep" class="play-input"></select>
+          </div>
+
+          <div id="play-custom-row" style="display:none; margin-bottom:12px; border:1px dashed var(--border-hover); padding:10px; border-radius:8px; background:rgba(255,255,255,0.01);">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Base URL ปลายทาง (เช่น http://127.0.0.1:11434 หรือ https://api.openai.com)</label>
+                <input type="text" id="play-custom-url" class="play-input" placeholder="เช่น http://127.0.0.1:11434 หรือ https://api.openai.com" value="">
+              </div>
+              <div class="form-group">
+                <label>ฟอร์แมตข้อมูล (Format)</label>
+                <select id="play-custom-fmt" class="play-input">
+                  <option value="openai" selected>OpenAI (Standard)</option>
+                  <option value="anthropic">Anthropic (Claude)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group" style="margin-top:8px;">
+              <label>API Key ปลายทาง (ถ้ามี)</label>
+              <input type="password" id="play-custom-key" class="play-input" placeholder="ใส่รหัสคีย์เพื่อทดสอบยิง API ตรงนี้..." value="">
+            </div>
+          </div>
+
           <div class="form-row">
             <div class="form-group">
               <label>กลุ่มโมเดลหรือ Alias (Model/Alias)</label>

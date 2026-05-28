@@ -103,18 +103,69 @@ func (h *Handler) handleAPIRequest(w http.ResponseWriter, r *http.Request, isOpe
 	h.logger.Request(reqID, r.Method, r.URL.Path, model, streaming)
 	h.bus.Emit(events.Event{Type: events.EventRequest, RequestID: reqID, Model: model, Streaming: streaming})
 
-	result, err := s.router.Resolve(model)
-	if err != nil {
-		h.logger.Failure(reqID, "", 0, err, 0)
-		h.errorJSON(w, http.StatusBadGateway, err.Error(), isOpenAI)
-		return
-	}
-	if result.FallbackUsed {
-		h.logger.Fallback(reqID, result.OriginalModel, result.GroupName)
-		h.bus.Emit(events.Event{Type: events.EventFallback, RequestID: reqID, Model: result.OriginalModel, Message: result.GroupName})
+	var candidates []endpoint.Candidate
+	var groupName string
+	var fallbackUsed bool
+
+	forceEpName := r.Header.Get("X-Force-Endpoint")
+	customBaseURL := r.Header.Get("X-Custom-Base-URL")
+
+	if customBaseURL != "" {
+		customKey := r.Header.Get("X-Custom-API-Key")
+		customFmt := r.Header.Get("X-Custom-Format")
+		if customFmt == "" {
+			customFmt = "openai"
+		}
+		// Create temporary custom endpoint
+		ep := endpoint.New(
+			"custom-sandbox",
+			customBaseURL,
+			100, // weight
+			"",  // prefix
+			customKey,
+			customFmt,
+			3, // cbFailure
+			1, // cbSuccess
+			10*time.Second, // cbTimeout
+		)
+		candidates = []endpoint.Candidate{
+			{
+				Endpoint:  ep,
+				ModelName: model,
+			},
+		}
+		groupName = "Sandbox Custom Direct URL"
+	} else if forceEpName != "" {
+		ep := s.pool.Get(forceEpName)
+		if ep == nil {
+			h.errorJSON(w, http.StatusBadGateway, fmt.Sprintf("forced endpoint %q not found in pool", forceEpName), isOpenAI)
+			return
+		}
+		candidates = []endpoint.Candidate{
+			{
+				Endpoint:  ep,
+				ModelName: model,
+			},
+		}
+		groupName = "Forced Direct: " + ep.ID
+	} else {
+		result, err := s.router.Resolve(model)
+		if err != nil {
+			h.logger.Failure(reqID, "", 0, err, 0)
+			h.errorJSON(w, http.StatusBadGateway, err.Error(), isOpenAI)
+			return
+		}
+		candidates = result.Candidates
+		groupName = result.GroupName
+		fallbackUsed = result.FallbackUsed
 	}
 
-	h.failoverLoop(w, r, reqID, body, model, result.Candidates, isOpenAI, streaming, s.failoverCfg)
+	if fallbackUsed {
+		h.logger.Fallback(reqID, model, groupName)
+		h.bus.Emit(events.Event{Type: events.EventFallback, RequestID: reqID, Model: model, Message: groupName})
+	}
+
+	h.failoverLoop(w, r, reqID, body, model, candidates, isOpenAI, streaming, s.failoverCfg)
 }
 
 func (h *Handler) failoverLoop(w http.ResponseWriter, r *http.Request, reqID string, body []byte, model string, candidates []endpoint.Candidate, isOpenAI, streaming bool, fc config.FailoverConfig) {

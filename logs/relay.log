@@ -65,3 +65,5 @@
 12:16:38 INFO  reload OK
 12:21:49 INFO  dashboard: http://127.0.0.1:8080/ui
 12:21:49 INFO  server starting on 127.0.0.1:8080
+12:44:35 INFO  dashboard: http://127.0.0.1:8080/ui
+12:44:35 INFO  server starting on 127.0.0.1:8080
