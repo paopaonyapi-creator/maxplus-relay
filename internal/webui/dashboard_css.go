@@ -2382,4 +2382,65 @@ code{
 .opt-apply-btn:active {
   transform: scale(0.96);
 }
+
+/* ================= REAL-TIME TELEMETRY & ROUTING WIDGET ================= */
+.telemetry-card {
+  box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.45);
+}
+.route-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.route-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+.route-name {
+  color: #fff;
+  font-weight: 600;
+}
+.route-stat {
+  color: var(--dim);
+}
+.route-bar-container {
+  width: 100%;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.02);
+}
+.route-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--cyan), var(--blue));
+  width: 0%;
+  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 0 10px rgba(6, 182, 212, 0.4);
+  position: relative;
+}
+.route-bar-fill.purple {
+  background: linear-gradient(90deg, var(--magenta), var(--blue));
+  box-shadow: 0 0 10px rgba(217, 70, 239, 0.4);
+}
+.route-bar-fill.emerald {
+  background: linear-gradient(90deg, var(--green), var(--cyan));
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+}
+.tele-val {
+  transition: color 0.15s ease, text-shadow 0.15s ease;
+}
+.tele-val.increment-pulse {
+  animation: num-pulse 0.3s ease-out;
+}
+@keyframes num-pulse {
+  0% { transform: scale(1); filter: brightness(1.4); }
+  50% { transform: scale(1.05); filter: brightness(1.8); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
 `

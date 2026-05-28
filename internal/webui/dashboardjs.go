@@ -258,6 +258,7 @@ window.loadServerConfig = async function() {
 
   // Initial visual render
   renderEndpoints();
+  if (window.updateRoutingTelemetry) window.updateRoutingTelemetry();
   renderModels();
   renderAliases();
   generateConfigYaml();
@@ -648,7 +649,35 @@ function drawChart(){
 function addLog(e){
   if(e.type===1||e.type===2){requestHistory.push({time:new Date(e.time), latency:e.latency_ms||0, success:e.type===1}); if(requestHistory.length>maxDataPoints) requestHistory.shift(); setTimeout(drawChart,10);}
   // Feed heatmap
-  if(e.type===0){ var hr=new Date(e.time).getHours(); heatmapBuckets[hr]++; renderHeatmap(); }
+  if(e.type===0){
+    var hr=new Date(e.time).getHours(); heatmapBuckets[hr]++; renderHeatmap();
+    const inTok = e.message ? Math.round(e.message.length / 4) + 15 : 350;
+    totalInputTokens += inTok;
+    window.updateTelemetryUI(inTok, 0, 0, 0);
+  }
+  if(e.type===1){
+    const outTok = e.message ? Math.round(e.message.length / 4) : 250;
+    totalOutputTokens += outTok;
+    let inRate = 3.0;
+    let outRate = 15.0;
+    const mName = (e.model || '').toLowerCase();
+    if (mName.includes('opus')) { inRate = 15.0; outRate = 75.0; }
+    else if (mName.includes('haiku')) { inRate = 0.25; outRate = 1.25; }
+    else if (mName.includes('gpt-4') || mName.includes('gpt-3.5')) { inRate = 10.0; outRate = 30.0; }
+    const inTok = e.message ? Math.round(e.message.length / 4) + 15 : 350;
+    const reqCost = (inTok * inRate / 1e6) + (outTok * outRate / 1e6);
+    totalEstimatedSpend += reqCost;
+    window.updateTelemetryUI(0, outTok, reqCost, 0);
+  }
+  if(e.type===3 || e.type===4){
+    totalBudgetSaved += 0.015;
+    window.updateTelemetryUI(0, 0, 0, 0.015);
+  }
+  if(e.endpoint){
+    if(!endpointRequestCounts[e.endpoint]) endpointRequestCounts[e.endpoint]=0;
+    endpointRequestCounts[e.endpoint]++;
+    window.updateRoutingTelemetry();
+  }
   // Feed sparkline data per endpoint
   if((e.type===1||e.type===2) && e.endpoint){ if(!sparklineData[e.endpoint]) sparklineData[e.endpoint]=[]; sparklineData[e.endpoint].push({lat:e.latency_ms||0, ok:e.type===1}); if(sparklineData[e.endpoint].length>SPARK_MAX) sparklineData[e.endpoint].shift(); drawSparkline(e.endpoint); }
   const d=document.createElement('div'); d.className='log-entry'; const tag=TYPE[e.type]||'?'; let parts='<span class="time">'+fmtTime(e.time)+'</span>'; parts+='<span class="tag '+tag+'">'+tag+'</span>'; parts+='<span class="rid">['+esc((e.request_id||'').slice(0,6))+']</span>';
@@ -2652,6 +2681,87 @@ window.applyOptimalWeights = function() {
     }
   } else {
     alert('ไม่มีค่าน้ำหนักที่จะเปลี่ยนรูป');
+  }
+};
+
+// Global variables for Real-time Telemetry (v8.0)
+let totalInputTokens = 0;
+let totalOutputTokens = 0;
+let totalEstimatedSpend = 0.0;
+let totalBudgetSaved = 0.0;
+const endpointRequestCounts = {};
+
+window.updateRoutingTelemetry = function() {
+  const container = document.getElementById('routing-ratio-list');
+  if (!container) return;
+
+  const uniqueNames = new Set();
+  eps.forEach(e => { if (e.n) uniqueNames.add(e.n); });
+  Object.keys(endpointRequestCounts).forEach(k => uniqueNames.add(k));
+
+  const endpointList = Array.from(uniqueNames);
+  if (endpointList.length === 0) {
+    container.innerHTML = '<div style="color: var(--dim); font-size: 11.5px; text-align: center; padding: 12px 0;">ระบบกำลังประมวลผลข้อมูลเส้นทางการจราจร...</div>';
+    return;
+  }
+
+  let totalRequests = 0;
+  endpointList.forEach(name => {
+    totalRequests += (endpointRequestCounts[name] || 0);
+  });
+
+  let html = '';
+  endpointList.forEach((name, index) => {
+    const count = endpointRequestCounts[name] || 0;
+    const pct = totalRequests > 0 ? Math.round((count / totalRequests) * 100) : 0;
+
+    let variantClass = '';
+    if (index === 1) variantClass = ' purple';
+    else if (index === 2) variantClass = ' emerald';
+
+    html += '<div class="route-row">';
+    html += '  <div class="route-info">';
+    html += '    <span class="route-name">' + esc(name.toUpperCase()) + '</span>';
+    html += '    <span class="route-stat">' + count + ' reqs (' + pct + '%)</span>';
+    html += '  </div>';
+    html += '  <div class="route-bar-container">';
+    html += '    <div class="route-bar-fill' + variantClass + '" style="width: ' + pct + '%;"></div>';
+    html += '  </div>';
+    html += '</div>';
+  });
+
+  container.innerHTML = html;
+};
+
+window.updateTelemetryUI = function(inTokens, outTokens, spend, saved) {
+  const inEl = document.getElementById('stat-total-in-tokens');
+  const outEl = document.getElementById('stat-total-out-tokens');
+  const spendEl = document.getElementById('stat-total-spend');
+  const savedEl = document.getElementById('stat-total-saved');
+
+  if (inEl && inTokens > 0) {
+    inEl.textContent = totalInputTokens;
+    inEl.classList.remove('increment-pulse');
+    void inEl.offsetWidth;
+    inEl.classList.add('increment-pulse');
+  }
+  if (outEl && outTokens > 0) {
+    outEl.textContent = totalOutputTokens;
+    outEl.classList.remove('increment-pulse');
+    void outEl.offsetWidth;
+    outEl.classList.add('increment-pulse');
+  }
+  if (spendEl && spend > 0) {
+    spendEl.textContent = '$' + totalEstimatedSpend.toFixed(5);
+    spendEl.classList.remove('increment-pulse');
+    void spendEl.offsetWidth;
+    spendEl.classList.add('increment-pulse');
+  }
+  if (savedEl && saved > 0) {
+    savedEl.textContent = '$' + totalBudgetSaved.toFixed(5);
+    savedEl.classList.remove('increment-pulse');
+    void savedEl.offsetWidth;
+    savedEl.classList.add('increment-pulse');
   }
 };
 };

@@ -99,6 +99,43 @@ const dashboardHTML = `<!DOCTYPE html>
     </div>
   </div>
 
+  <!-- 📊 Real-time Routing & Telemetry Widget Row -->
+  <div class="telemetry-row" style="margin-bottom: 28px; display: flex; gap: 20px; flex-wrap: wrap;">
+    <!-- Left: Routing Ratios -->
+    <div class="card telemetry-card" style="flex: 1.5; min-width: 300px;">
+      <div class="label" style="margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
+        <span>📊 Dynamic Routing Ratio Telemetry</span>
+        <span style="color: var(--cyan); text-transform: none; font-size: 10px; font-family: var(--font-mono);">Live distribution</span>
+      </div>
+      <div id="routing-ratio-list" style="display: flex; flex-direction: column; gap: 14px;">
+        <div style="color: var(--dim); font-size: 11.5px; text-align: center; padding: 12px 0;">ระบบกำลังประมวลผลข้อมูลเส้นทางการจราจร...</div>
+      </div>
+    </div>
+    
+    <!-- Right: Expenditure Counter -->
+    <div class="card telemetry-card" style="flex: 1; min-width: 250px; background: linear-gradient(135deg, rgba(217,70,239,0.02) 0%, rgba(10,15,30,0.4) 100%);">
+      <div class="label" style="margin-bottom: 16px;">💎 Model expenditure saved tracker</div>
+      <div class="telemetry-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+        <div class="tele-item" style="background: rgba(0,0,0,0.15); border: 1px solid rgba(255,255,255,0.03); padding: 10px 14px; border-radius: 10px;">
+          <div class="tele-label" style="font-size: 9px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">📥 Input Tokens</div>
+          <div class="tele-val" id="stat-total-in-tokens" style="font-size: 16px; font-weight: 700; color: #fff; font-family: var(--font-mono);">0</div>
+        </div>
+        <div class="tele-item" style="background: rgba(0,0,0,0.15); border: 1px solid rgba(255,255,255,0.03); padding: 10px 14px; border-radius: 10px;">
+          <div class="tele-label" style="font-size: 9px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">📤 Output Tokens</div>
+          <div class="tele-val" id="stat-total-out-tokens" style="font-size: 16px; font-weight: 700; color: #fff; font-family: var(--font-mono);">0</div>
+        </div>
+        <div class="tele-item" style="background: rgba(0,0,0,0.15); border: 1px solid rgba(255,255,255,0.03); padding: 10px 14px; border-radius: 10px;">
+          <div class="tele-label" style="font-size: 9px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">💰 Est. API Spend</div>
+          <div class="tele-val" id="stat-total-spend" style="font-size: 16px; font-weight: 700; color: var(--cyan); font-family: var(--font-mono); text-shadow: 0 0 10px var(--cyan-glow);">$0.00000</div>
+        </div>
+        <div class="tele-item" style="background: rgba(217,70,239,0.04); border: 1px solid rgba(217,70,239,0.15); padding: 10px 14px; border-radius: 10px;">
+          <div class="tele-label" style="font-size: 9px; color: var(--magenta); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; font-weight: 600;">🛡️ Budget Saved</div>
+          <div class="tele-val" id="stat-total-saved" style="font-size: 16px; font-weight: 700; color: var(--magenta); font-family: var(--font-mono); text-shadow: 0 0 10px rgba(217,70,239,0.35);">$0.00000</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 24h Traffic Heatmap -->
   <div class="card" style="margin-bottom: 28px;">
     <div class="label" style="margin-bottom: 12px; display:flex; justify-content:space-between; align-items:center;">
