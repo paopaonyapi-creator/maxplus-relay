@@ -32,6 +32,11 @@ const dashboardHTML = `<!DOCTYPE html>
       </div>
     </div>
     
+    <!-- Cyberpunk Web Audio Controller -->
+    <button id="audio-toggle" class="audio-btn active" onclick="toggleAudioSynth()" title="สลับเสียงเอฟเฟกต์ (Audio Feedback)">
+      <iconify-icon icon="tabler:volume" class="audio-icon"></iconify-icon>
+    </button>
+    
     <div id="conn" class="connected">● LIVE</div>
   </div>
 </div>

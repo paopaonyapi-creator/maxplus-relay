@@ -265,6 +265,7 @@ window.loadServerConfig = async function() {
   if (window.populatePlaygroundModels) window.populatePlaygroundModels();
   if (window.renderBackupList) window.renderBackupList();
   if (window.detectOSAndSync) window.detectOSAndSync();
+  if (window.initAudioBtnState) window.initAudioBtnState();
 }
 
 window.renderEndpoints = function() {
@@ -570,6 +571,7 @@ window.saveServerConfig = async function() {
     const data = await response.json();
     
     if (data.success) {
+      if (window.playAudioSynth) window.playAudioSynth('chime');
       applyBtn.style.background = 'var(--green)';
       applyBtn.innerHTML = '<iconify-icon icon="tabler:check"></iconify-icon> Applied Successfully!';
       setTimeout(() => {
@@ -656,6 +658,7 @@ function addLog(e){
     window.updateTelemetryUI(inTok, 0, 0, 0);
   }
   if(e.type===1){
+    if (window.playAudioSynth) window.playAudioSynth('success');
     const outTok = e.message ? Math.round(e.message.length / 4) : 250;
     totalOutputTokens += outTok;
     let inRate = 3.0;
@@ -668,6 +671,9 @@ function addLog(e){
     const reqCost = (inTok * inRate / 1e6) + (outTok * outRate / 1e6);
     totalEstimatedSpend += reqCost;
     window.updateTelemetryUI(0, outTok, reqCost, 0);
+  }
+  if(e.type===2){
+    if (window.playAudioSynth) window.playAudioSynth('failure');
   }
   if(e.type===3 || e.type===4){
     totalBudgetSaved += 0.015;
@@ -1337,6 +1343,7 @@ window.switchOSTab = function(os) {
 const simulatedOutages = [];
 
 window.toggleSimulateOutage = function(epId, checked) {
+  if (window.playAudioSynth) window.playAudioSynth('spark');
   const index = simulatedOutages.indexOf(epId);
   if (checked && index === -1) {
     simulatedOutages.push(epId);
@@ -2662,6 +2669,7 @@ window.applyOptimalWeights = function() {
   });
 
   if (appliedCount > 0) {
+    if (window.playAudioSynth) window.playAudioSynth('chime');
     // Re-render and rebuild
     renderEndpoints();
     renderModels();
@@ -2764,5 +2772,143 @@ window.updateTelemetryUI = function(inTokens, outTokens, spend, saved) {
     savedEl.classList.add('increment-pulse');
   }
 };
+
+let audioSynthEnabled = localStorage.getItem('audio_synth_enabled') !== 'false';
+let audioCtx = null;
+
+window.initAudioContext = function() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+};
+
+window.toggleAudioSynth = function() {
+  audioSynthEnabled = !audioSynthEnabled;
+  localStorage.setItem('audio_synth_enabled', audioSynthEnabled);
+  
+  const btn = document.getElementById('audio-toggle');
+  if (btn) {
+    btn.classList.remove('active', 'muted', 'play-pulse');
+    const icon = btn.querySelector('iconify-icon');
+    if (audioSynthEnabled) {
+      btn.classList.add('active', 'play-pulse');
+      if (icon) icon.setAttribute('icon', 'tabler:volume');
+      // Play brief test sound when turned ON
+      setTimeout(function() { window.playAudioSynth('chime'); }, 50);
+    } else {
+      btn.classList.add('muted');
+      if (icon) icon.setAttribute('icon', 'tabler:volume-off');
+    }
+  }
+};
+
+window.initAudioBtnState = function() {
+  const btn = document.getElementById('audio-toggle');
+  if (btn) {
+    btn.classList.remove('active', 'muted');
+    const icon = btn.querySelector('iconify-icon');
+    if (audioSynthEnabled) {
+      btn.classList.add('active');
+      if (icon) icon.setAttribute('icon', 'tabler:volume');
+    } else {
+      btn.classList.add('muted');
+      if (icon) icon.setAttribute('icon', 'tabler:volume-off');
+    }
+  }
+};
+
+window.playAudioSynth = function(type) {
+  if (!audioSynthEnabled) return;
+  
+  try {
+    window.initAudioContext();
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    
+    const now = audioCtx.currentTime;
+    
+    if (type === 'success') {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(450, now);
+      osc.frequency.exponentialRampToValueAtTime(1100, now + 0.12);
+      
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+      
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      
+      osc.start(now);
+      osc.stop(now + 0.12);
+    } 
+    else if (type === 'failure') {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+      
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.linearRampToValueAtTime(55, now + 0.25);
+      
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(350, now);
+      
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+      
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      
+      osc.start(now);
+      osc.stop(now + 0.25);
+    } 
+    else if (type === 'chime') {
+      const notes = [261.63, 329.63, 392.00, 523.25];
+      notes.forEach(function(freq, i) {
+        const timeOffset = i * 0.06;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + timeOffset);
+        
+        gain.gain.setValueAtTime(0.0, now + timeOffset);
+        gain.gain.linearRampToValueAtTime(0.08, now + timeOffset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.005, now + timeOffset + 0.3);
+        
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        
+        osc.start(now + timeOffset);
+        osc.stop(now + timeOffset + 0.35);
+      });
+    } 
+    else if (type === 'spark') {
+      for (let i = 0; i < 3; i++) {
+        const timeOffset = i * 0.05 + Math.random() * 0.02;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(1200 + Math.random() * 800, now + timeOffset);
+        
+        gain.gain.setValueAtTime(0.06, now + timeOffset);
+        gain.gain.exponentialRampToValueAtTime(0.005, now + timeOffset + 0.02);
+        
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        
+        osc.start(now + timeOffset);
+        osc.stop(now + timeOffset + 0.03);
+      }
+    }
+  } catch (err) {
+    console.warn('Audio synthesis failed:', err);
+  }
 };
 `

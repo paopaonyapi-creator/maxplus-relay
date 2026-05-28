@@ -60,3 +60,8 @@
 11:20:15 INFO  server starting on 127.0.0.1:8080
 12:13:18 INFO  dashboard: http://127.0.0.1:8080/ui
 12:13:18 INFO  server starting on 127.0.0.1:8080
+12:16:38 INFO  config changed, reloading...
+12:16:38 INFO  reload OK: 5 endpoints, 14 groups, 15 aliases
+12:16:38 INFO  reload OK
+12:21:49 INFO  dashboard: http://127.0.0.1:8080/ui
+12:21:49 INFO  server starting on 127.0.0.1:8080

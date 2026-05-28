@@ -2443,4 +2443,47 @@ code{
   50% { transform: scale(1.05); filter: brightness(1.8); }
   100% { transform: scale(1); filter: brightness(1); }
 }
+
+/* ================= CYBERPUNK WEB AUDIO BUTTON ================= */
+.audio-btn {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dim);
+  cursor: pointer;
+  outline: none;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.audio-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255,255,255,0.12);
+}
+.audio-btn.active {
+  background: rgba(6, 182, 212, 0.08);
+  border-color: var(--cyan);
+  color: var(--cyan);
+  box-shadow: 0 0 10px rgba(6, 182, 212, 0.2);
+}
+.audio-btn.muted {
+  background: rgba(239, 68, 68, 0.06);
+  border-color: rgba(239, 68, 68, 0.2);
+  color: var(--red);
+}
+.audio-icon {
+  font-size: 15px;
+}
+.audio-btn.play-pulse {
+  animation: audio-pulse 0.3s ease-out;
+}
+@keyframes audio-pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.15); box-shadow: 0 0 15px var(--cyan); }
+  100% { transform: scale(1); }
+}
 `
