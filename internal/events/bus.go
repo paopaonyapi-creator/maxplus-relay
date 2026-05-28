@@ -14,6 +14,7 @@ const (
 	EventFallback
 	EventSkip
 	EventHealthChange
+	EventTraffic
 )
 
 func (t EventType) String() string {
@@ -30,6 +31,8 @@ func (t EventType) String() string {
 		return "skip"
 	case EventHealthChange:
 		return "health_change"
+	case EventTraffic:
+		return "traffic"
 	default:
 		return "unknown"
 	}
@@ -45,6 +48,7 @@ type Event struct {
 	Latency    int64     `json:"latency_ms,omitempty"`
 	Streaming  bool      `json:"streaming,omitempty"`
 	Message    string    `json:"message,omitempty"`
+	Payload    string    `json:"payload,omitempty"`
 	Attempt    int       `json:"attempt,omitempty"`
 	MaxRetries int       `json:"max_retries,omitempty"`
 }

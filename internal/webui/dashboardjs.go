@@ -22,11 +22,21 @@ function esc(s){const d=document.createElement('span');d.textContent=s;return d.
 window.switchTab = function(tabId) {
   document.getElementById('tab-dashboard').classList.remove('active');
   document.getElementById('tab-docs').classList.remove('active');
-  document.getElementById('tab-' + tabId).classList.add('active');
+  
+  const insp = document.getElementById('tab-inspector');
+  if(insp) insp.classList.remove('active');
+  
+  const tabEl = document.getElementById('tab-' + tabId);
+  if(tabEl) tabEl.classList.add('active');
 
   document.getElementById('tab-btn-dashboard').classList.remove('active');
   document.getElementById('tab-btn-docs').classList.remove('active');
-  document.getElementById('tab-btn-' + tabId).classList.add('active');
+  
+  const inspBtn = document.getElementById('tab-btn-inspector');
+  if(inspBtn) inspBtn.classList.remove('active');
+  
+  const btnEl = document.getElementById('tab-btn-' + tabId);
+  if(btnEl) btnEl.classList.add('active');
   
   if (tabId === 'dashboard') {
     setTimeout(drawChart, 50);
@@ -649,6 +659,36 @@ function drawChart(){
 }
 
 function addLog(e){
+  if(e.type===6){
+    const insp = document.getElementById('inspector-feed');
+    if(insp){
+      const d = document.createElement('div');
+      d.className = 'inspector-card';
+      d.style.background = 'rgba(0,0,0,0.3)';
+      d.style.border = '1px solid rgba(217,70,239,0.3)';
+      d.style.borderRadius = '8px';
+      d.style.padding = '12px';
+      
+      let payloadHTML = '<div style="color:var(--dim); font-size:11px; margin-top:8px;">[Empty Payload]</div>';
+      if(e.payload) {
+        try {
+          const pjson = JSON.parse(e.payload);
+          payloadHTML = '<pre style="background:rgba(0,0,0,0.5); padding:8px; border-radius:4px; overflow-x:auto; font-size:11px; color:#a5b4fc; margin-top:8px; border:1px solid rgba(255,255,255,0.05);">' + esc(JSON.stringify(pjson, null, 2)) + '</pre>';
+        } catch(err) {
+          payloadHTML = '<pre style="background:rgba(0,0,0,0.5); padding:8px; border-radius:4px; overflow-x:auto; font-size:11px; color:#a5b4fc; margin-top:8px; border:1px solid rgba(255,255,255,0.05);">' + esc(e.payload) + '</pre>';
+        }
+      }
+      
+      d.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center;"><span style="color:var(--magenta); font-weight:700; font-size:12px; font-family:var(--font-mono);"><iconify-icon icon="tabler:radar" style="vertical-align:middle;"></iconify-icon> INTERCEPTED REQUEST</span><span style="font-size:11px; color:var(--dim);">ID: ' + esc(e.request_id) + '</span></div><div style="font-size:12px; margin-top:6px; color:#fff;">' + esc(e.message) + '</div>' + payloadHTML;
+      
+      if(insp.children.length === 1 && insp.children[0].textContent.includes('Listening for incoming')) {
+        insp.innerHTML = '';
+      }
+      insp.prepend(d);
+      if(insp.children.length > 50) insp.lastChild.remove();
+    }
+    return;
+  }
   if(e.type===1||e.type===2){requestHistory.push({time:new Date(e.time), latency:e.latency_ms||0, success:e.type===1}); if(requestHistory.length>maxDataPoints) requestHistory.shift(); setTimeout(drawChart,10);}
   // Feed heatmap
   if(e.type===0){
@@ -699,6 +739,13 @@ function addLog(e){
   const scrollChk = document.getElementById('log-autoscroll');
   if (!scrollChk || scrollChk.checked) {
     logC.scrollTop=logC.scrollHeight;
+  }
+}
+
+window.clearInspector = function() {
+  const insp = document.getElementById('inspector-feed');
+  if(insp){
+    insp.innerHTML = '<div style="text-align:center; padding:40px; color:var(--dim); font-size:12px; background:rgba(0,0,0,0.2); border:1px dashed rgba(255,255,255,0.05); border-radius:8px;"><iconify-icon icon="tabler:radar" style="font-size:32px; color:var(--magenta); opacity:0.5; margin-bottom:12px; animation:spin 4s linear infinite;"></iconify-icon><div>รอรับสัญญาณจราจรเข้า... (Listening for incoming API requests)</div></div>';
   }
 }
 

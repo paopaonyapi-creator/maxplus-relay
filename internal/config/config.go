@@ -18,6 +18,7 @@ type Config struct {
 	HealthCheck    HealthCheckConfig          `yaml:"health_check"`
 	Failover       FailoverConfig             `yaml:"failover"`
 	Logging        LoggingConfig              `yaml:"logging"`
+	Security       SecurityConfig             `yaml:"security"`
 }
 
 type ServerConfig struct {
@@ -28,6 +29,11 @@ type ServerConfig struct {
 	GracefulShutdown time.Duration `yaml:"graceful_shutdown"`
 	Username         string        `yaml:"username"`
 	Password         string        `yaml:"password"`
+}
+
+type SecurityConfig struct {
+	LocalKeys      map[string]string `yaml:"local_keys"`
+	PrivacyMasking bool              `yaml:"privacy_masking"`
 }
 
 type EndpointConfig struct {

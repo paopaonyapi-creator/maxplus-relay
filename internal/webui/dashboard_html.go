@@ -48,6 +48,9 @@ const dashboardHTML = `<!DOCTYPE html>
   <button id="tab-btn-docs" class="tab-btn" onclick="switchTab('docs')">
     <iconify-icon icon="tabler:book" class="tab-icon"></iconify-icon> Setup & Docs
   </button>
+  <button id="tab-btn-inspector" class="tab-btn" onclick="switchTab('inspector')">
+    <iconify-icon icon="tabler:eye-check" class="tab-icon"></iconify-icon> Traffic Inspector
+  </button>
 </div>
 
 <!-- ================= DASHBOARD TAB ================= -->
@@ -233,6 +236,7 @@ const dashboardHTML = `<!DOCTYPE html>
               <option value="pool" selected>🌐 อัจฉริยะแบบกลุ่ม (Failover Pool - Default)</option>
               <option value="endpoint">🔌 คู่สายเดี่ยวในระบบ (Specific Endpoint)</option>
               <option value="custom">🧪 คู่สายอิสระภายนอก (Custom Sandbox URL)</option>
+              <option value="internal-mock">🤖 AI ศูนย์บัญชาการ (Built-in Mock Sandbox)</option>
             </select>
           </div>
           
@@ -1011,6 +1015,25 @@ source ~/.zshrc</code>
   <div class="assistant-input-area">
     <input type="text" id="assistant-input" placeholder="พิมพ์ข้อความคุยกับ AI..." autocomplete="off">
     <button id="assistant-send">ส่ง</button>
+  </div>
+</div>
+
+<!-- ================= TRAFFIC INSPECTOR TAB ================= -->
+<div id="tab-inspector" class="tab-content">
+  <div class="docs-section" style="background: linear-gradient(135deg, rgba(217,70,239,0.03) 0%, rgba(10,15,30,0.4) 100%); min-height: 500px;">
+    <div class="docs-sec-header">
+      <iconify-icon icon="tabler:eye-check" class="sec-icon" style="color: var(--magenta)"></iconify-icon>
+      <h2>Traffic Inspector (Wiretap Mode)</h2>
+      <button class="copy-btn" onclick="clearInspector()" style="margin-left:auto; background:rgba(239,68,68,0.06); color:var(--red); border-color:rgba(239,68,68,0.15);"><iconify-icon icon="tabler:trash" style="vertical-align:middle;"></iconify-icon> Clear</button>
+    </div>
+    <p class="docs-desc">ดักจับและตรวจสอบ Payload ขอข้อมูล (Request Body) แบบเรียลไทม์ พร้อมเช็คสถานะการเซ็นเซอร์ข้อมูลส่วนตัว (Privacy Masking)</p>
+    
+    <div id="inspector-feed" style="display:flex; flex-direction:column; gap:12px; margin-top:16px;">
+      <div style="text-align:center; padding:40px; color:var(--dim); font-size:12px; background:rgba(0,0,0,0.2); border:1px dashed rgba(255,255,255,0.05); border-radius:8px;">
+        <iconify-icon icon="tabler:radar" style="font-size:32px; color:var(--magenta); opacity:0.5; margin-bottom:12px; animation:spin 4s linear infinite;"></iconify-icon>
+        <div>รอรับสัญญาณจราจรเข้า... (Listening for incoming API requests)</div>
+      </div>
+    </div>
   </div>
 </div>
 

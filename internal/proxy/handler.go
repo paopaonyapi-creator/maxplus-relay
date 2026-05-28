@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 	"sort"
 	"strings"
 	"sync/atomic"
@@ -28,6 +29,7 @@ type handlerState struct {
 	router      *router.Router
 	pool        *endpoint.Pool
 	failoverCfg config.FailoverConfig
+	securityCfg config.SecurityConfig
 }
 
 type Handler struct {
@@ -50,12 +52,22 @@ func NewHandler(r *router.Router, p *endpoint.Pool, cfg *config.Config, l *loggi
 		logger:     l,
 		bus:        bus,
 	}
-	h.state.Store(&handlerState{router: r, pool: p, failoverCfg: cfg.Failover})
+	h.state.Store(&handlerState{
+		router:      r,
+		pool:        p,
+		failoverCfg: cfg.Failover,
+		securityCfg: cfg.Security,
+	})
 	return h
 }
 
 func (h *Handler) Reload(r *router.Router, p *endpoint.Pool, cfg *config.Config) {
-	h.state.Store(&handlerState{router: r, pool: p, failoverCfg: cfg.Failover})
+	h.state.Store(&handlerState{
+		router:      r,
+		pool:        p,
+		failoverCfg: cfg.Failover,
+		securityCfg: cfg.Security,
+	})
 }
 
 func (h *Handler) Pool() *endpoint.Pool {
@@ -94,6 +106,44 @@ func (h *Handler) handleAPIRequest(w http.ResponseWriter, r *http.Request, isOpe
 		return
 	}
 
+	// 1. Local API Key Manager Auth
+	if len(s.securityCfg.LocalKeys) > 0 {
+		providedKey := r.Header.Get("x-api-key")
+		if providedKey == "" {
+			auth := r.Header.Get("Authorization")
+			providedKey = strings.TrimPrefix(auth, "Bearer ")
+		}
+		
+		isValid := false
+		for _, validKey := range s.securityCfg.LocalKeys {
+			if providedKey == validKey {
+				isValid = true
+				break
+			}
+		}
+		if !isValid {
+			h.errorJSON(w, http.StatusUnauthorized, "invalid local API key", isOpenAI)
+			return
+		}
+	}
+
+	// 2. Data Privacy Masking (Cyber-Censor)
+	if s.securityCfg.PrivacyMasking {
+		emailRegex := regexp.MustCompile(`[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}`)
+		body = emailRegex.ReplaceAll(body, []byte("[REDACTED_EMAIL]"))
+		
+		phoneRegex := regexp.MustCompile(`\b\d{3}[-.]?\d{3}[-.]?\d{4}\b`)
+		body = phoneRegex.ReplaceAll(body, []byte("[REDACTED_PHONE]"))
+	}
+
+	// 3. AI Traffic Inspector (Emit Request Payload)
+	h.bus.Emit(events.Event{
+		Type:      events.EventTraffic,
+		RequestID: reqID,
+		Payload:   string(body),
+		Message:   "Incoming Request Payload",
+	})
+
 	model, streaming := parseRequest(body)
 	if model == "" {
 		h.errorJSON(w, http.StatusBadRequest, "missing or empty model", isOpenAI)
@@ -109,6 +159,13 @@ func (h *Handler) handleAPIRequest(w http.ResponseWriter, r *http.Request, isOpe
 
 	forceEpName := r.Header.Get("X-Force-Endpoint")
 	customBaseURL := r.Header.Get("X-Custom-Base-URL")
+
+	// 4. Built-in Mock AI (Offline Sandbox)
+	if forceEpName == "internal-mock" {
+		h.bus.Emit(events.Event{Type: events.EventTraffic, RequestID: reqID, Message: "Routing to Built-in Mock AI"})
+		h.serveMockAI(w, r, reqID, model, isOpenAI, streaming)
+		return
+	}
 
 	if customBaseURL != "" {
 		customKey := r.Header.Get("X-Custom-API-Key")
@@ -581,4 +638,95 @@ func drainError(resp *http.Response) string {
 		return string(body[:200])
 	}
 	return string(body)
+}
+
+func (h *Handler) serveMockAI(w http.ResponseWriter, r *http.Request, reqID, model string, isOpenAI, streaming bool) {
+	w.Header().Set("Content-Type", "application/json")
+	if !streaming {
+		w.WriteHeader(http.StatusOK)
+		msg := "Neural link established. Cyber-Sandbox is online. [MOCK AI RESPONSE]"
+		if isOpenAI {
+			json.NewEncoder(w).Encode(map[string]any{
+				"id":      "chatcmpl-mock",
+				"object":  "chat.completion",
+				"created": time.Now().Unix(),
+				"model":   model,
+				"choices": []map[string]any{
+					{"index": 0, "message": map[string]string{"role": "assistant", "content": msg}, "finish_reason": "stop"},
+				},
+			})
+		} else {
+			json.NewEncoder(w).Encode(map[string]any{
+				"id":           "msg_mock",
+				"type":         "message",
+				"role":         "assistant",
+				"model":        model,
+				"content":      []map[string]string{{"type": "text", "text": msg}},
+				"stop_reason":  "end_turn",
+				"stop_sequence": nil,
+				"usage":        map[string]int{"input_tokens": 10, "output_tokens": 20},
+			})
+		}
+		h.logger.Success(reqID, "internal-mock", http.StatusOK, time.Millisecond*5, false)
+		h.bus.Emit(events.Event{Type: events.EventSuccess, RequestID: reqID, Endpoint: "internal-mock", Status: http.StatusOK, Latency: 5, Streaming: false})
+		return
+	}
+
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	if !isOpenAI {
+		w.Header().Set("Content-Type", "text/event-stream")
+	}
+	w.WriteHeader(http.StatusOK)
+
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		return
+	}
+
+	chunks := []string{"Neural ", "link ", "established... ", "I ", "am ", "the ", "machine. ", "[MOCK ", "STREAM]"}
+	
+	if !isOpenAI {
+		fmt.Fprintf(w, "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_mock\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"%s\",\"content\":[],\"stop_reason\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":10,\"output_tokens\":1}}}\n\n", model)
+		flusher.Flush()
+		time.Sleep(100 * time.Millisecond)
+		fmt.Fprintf(w, "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\n")
+		flusher.Flush()
+	}
+
+	for _, chunk := range chunks {
+		if isOpenAI {
+			b, _ := json.Marshal(map[string]any{
+				"id":      "chatcmpl-mock",
+				"object":  "chat.completion.chunk",
+				"created": time.Now().Unix(),
+				"model":   model,
+				"choices": []map[string]any{
+					{"index": 0, "delta": map[string]string{"content": chunk}},
+				},
+			})
+			fmt.Fprintf(w, "data: %s\n\n", b)
+		} else {
+			b, _ := json.Marshal(map[string]any{
+				"type": "content_block_delta",
+				"index": 0,
+				"delta": map[string]string{"type": "text_delta", "text": chunk},
+			})
+			fmt.Fprintf(w, "event: content_block_delta\ndata: %s\n\n", b)
+		}
+		flusher.Flush()
+		time.Sleep(50 * time.Millisecond)
+	}
+
+	if isOpenAI {
+		fmt.Fprintf(w, "data: [DONE]\n\n")
+	} else {
+		fmt.Fprintf(w, "event: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\n")
+		fmt.Fprintf(w, "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"output_tokens\":20}}\n\n")
+		fmt.Fprintf(w, "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n")
+	}
+	flusher.Flush()
+	
+	h.logger.Success(reqID, "internal-mock", http.StatusOK, time.Millisecond*500, true)
+	h.bus.Emit(events.Event{Type: events.EventSuccess, RequestID: reqID, Endpoint: "internal-mock", Status: http.StatusOK, Latency: 500, Streaming: true})
 }
